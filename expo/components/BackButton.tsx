@@ -7,8 +7,10 @@ import Colors from '@/constants/colors';
 /**
  * For screens reached from another tab but not on the tab bar themselves (Forecast,
  * Birth chart): without it there was no visible way back, and no tab was highlighted.
+ * Goes back to wherever the screen was opened from (the tab bar uses history order);
+ * `fallback` is only for a cold start straight onto the screen.
  */
-export default function BackButton({ fallback, label }: { fallback: string; label: string }) {
+export default function BackButton({ fallback }: { fallback: string }) {
   const router = useRouter();
   return (
     <Pressable
@@ -16,10 +18,10 @@ export default function BackButton({ fallback, label }: { fallback: string; labe
       hitSlop={10}
       style={({ pressed }) => [styles.btn, pressed && styles.pressed]}
       accessibilityRole="button"
-      accessibilityLabel={`Back to ${label}`}
+      accessibilityLabel="Back"
     >
       <ArrowLeft size={18} color={Colors.textSecondary} />
-      <Text style={[styles.text, { color: Colors.textSecondary }]}>{label}</Text>
+      <Text style={[styles.text, { color: Colors.textSecondary }]}>Back</Text>
     </Pressable>
   );
 }

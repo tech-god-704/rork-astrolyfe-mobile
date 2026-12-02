@@ -226,27 +226,24 @@ export function matchCity(text: string | null | undefined): City | null {
     const flat = t.replace(/,/g, ' ');
     if (flat === n) return true;
     const allowed = new Set([c.country, ...(COUNTRY_ALIASES[c.country] ?? []), ...(REGIONS[c.name] ?? [])].map(foldText));
-    for (const head of [n]) {
-      if (!t.startsWith(`${head},`) && !t.startsWith(`${head.replace(/ /g, ',')},`) && !flat.startsWith(`${head} `)) continue;
-      const rest = flat.slice(head.length).trim();
-      // Whatever follows the name must be made up only of that city's own region or
-      // country, e.g. "ca usa" or "united states".
-      let left = rest;
-      const names = [...allowed].sort((x, y) => y.length - x.length);
-      let progressed = true;
-      while (left && progressed) {
-        progressed = false;
-        for (const name of names) {
-          if (left === name || left.startsWith(`${name} `)) {
-            left = left.slice(name.length).trim();
-            progressed = true;
-            break;
-          }
+    if (!t.startsWith(`${n},`) && !t.startsWith(`${n.replace(/ /g, ',')},`) && !flat.startsWith(`${n} `)) return false;
+    const rest = flat.slice(n.length).trim();
+    // Whatever follows the name must be made up only of that city's own region or
+    // country, e.g. "ca usa" or "united states".
+    let left = rest;
+    const names = [...allowed].sort((x, y) => y.length - x.length);
+    let progressed = true;
+    while (left && progressed) {
+      progressed = false;
+      for (const name of names) {
+        if (left === name || left.startsWith(`${name} `)) {
+          left = left.slice(name.length).trim();
+          progressed = true;
+          break;
         }
       }
-      if (!left) return true;
     }
-    return false;
+    return !left;
   });
   return hits.length === 1 ? hits[0] : null;
 }

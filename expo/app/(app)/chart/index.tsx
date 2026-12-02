@@ -170,7 +170,7 @@ export default function ChartScreen() {
       <AppBackground />
       <SafeAreaView style={styles.safeArea} edges={['top']}>
         <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-          <BackButton fallback="/(app)/insights" label="Insights" />
+          <BackButton fallback="/(app)/insights" />
           <Text style={styles.eyebrow}>YOUR BIRTH CHART</Text>
           <Text style={styles.title}>The sky when you were born</Text>
           <View style={styles.subtitleRow}>

@@ -18,6 +18,7 @@
 
 import { julianDay, T, norm360, sunLon, moonLon, geocentricEcliptic, calcAscendant, lonToSign } from './natal';
 import { CITIES, type City } from '@/data/cities';
+import { distanceKm } from '@/lib/geo';
 
 const DEG = Math.PI / 180;
 const RAD = 180 / Math.PI;
@@ -229,23 +230,32 @@ function strengthOf(km: number): Strength {
 }
 
 /** The closest line of `planet` to `city`, or null when none is within range. */
+/** How far along a slanted line, and how finely, to look for its nearest point. */
+const NEAREST_SPAN_DEG = 6;
+const NEAREST_STEP_DEG = 0.25;
+
 function closestHit(line: PlanetLine, city: City): PlaceHit | null {
   let best: PlaceHit | null = null;
   for (const angle of ANGLES) {
     const lineLon = lineLonAt(line, angle, city.lat);
     if (lineLon === null) continue;
     const dLon = Math.abs(norm180(city.lon - lineLon));
-    if (dLon > MAX_LON_DEG) continue;
+    // The longitude cap is a cheap pre-filter. MC/IC lines are meridians, so it applies
+    // as is; slanted lines get a wider one, because a city several degrees east or
+    // west of a steep line can still be close to it. The distance check below decides.
+    const slanted = angle === 'ASC' || angle === 'DSC';
+    if (dLon > (slanted ? MAX_LON_DEG * 3 : MAX_LON_DEG)) continue;
     let km = dLon * KM_PER_DEG * Math.cos(city.lat * DEG);
-    // That is the east–west gap. MC/IC lines run north–south, so it is the true distance;
-    // rising and partner lines slant, steeply at high latitude, and the nearest point on
-    // them is closer than due east or west. Correct by the line's slope here.
-    if (angle === 'ASC' || angle === 'DSC') {
-      const above = lineLonAt(line, angle, city.lat + 0.5);
-      const below = lineLonAt(line, angle, city.lat - 0.5);
-      if (above !== null && below !== null) {
-        const slope = norm180(above - below) * Math.cos(city.lat * DEG);
-        km /= Math.sqrt(1 + slope * slope);
+    // That is the east–west gap. MC/IC lines run north–south, so it is the true distance.
+    // Rising and partner lines slant and curve, steeply at high latitude, and the
+    // nearest point on them is closer than due east or west — so measure it: walk the
+    // line a few degrees either side of the city's latitude and keep the shortest hop.
+    if (slanted) {
+      for (let lat = city.lat - NEAREST_SPAN_DEG; lat <= city.lat + NEAREST_SPAN_DEG; lat += NEAREST_STEP_DEG) {
+        const lon = lineLonAt(line, angle, lat);
+        if (lon === null) continue;
+        const d = distanceKm(city, { lat, lon });
+        if (d < km) km = d;
       }
     }
     if (km > MAX_KM) continue;

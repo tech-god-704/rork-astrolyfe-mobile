@@ -32,6 +32,9 @@ export default function SoulmateScreen() {
     queryFn: () => fetchUserReports(user!.email!),
     enabled: !!user?.email,
     staleTime: 1000 * 60 * 2,
+    // One retry, not the app default of two: each attempt can wait 10 s on a hung
+    // connection, and three of them kept the spinner up for over half a minute.
+    retry: 1,
   });
 
   const portraitSrc = useMemo(() => {

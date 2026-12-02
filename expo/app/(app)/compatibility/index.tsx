@@ -193,7 +193,7 @@ export default function CoupleMapScreen() {
       void removeNow();
       return;
     }
-    Alert.alert(`Remove ${partnerLabel}?`, 'Their birth details will be deleted from this phone.', [
+    Alert.alert(partner?.name.trim() ? `Remove ${partner.name.trim()}?` : 'Remove this person?', 'Their birth details will be deleted from this phone.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Remove', style: 'destructive', onPress: () => void removeNow() },
     ]);

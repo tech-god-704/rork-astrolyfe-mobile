@@ -112,7 +112,10 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
   // The signed-in email, readable from callbacks that must not re-create on every
   // auth change (signOut).
   const emailRef = useRef<string | null>(null);
-  emailRef.current = user?.email ?? null;
+  // The account whose profile is in state, for comparisons that must not wait for a
+  // render.
+  const profileEmailRef = useRef<string | null>(null);
+  profileEmailRef.current = profile?.email ?? null;
   const isMounted = useRef(true);
   const lastLiveEntitlementCheck = useRef(0);
 
@@ -174,9 +177,10 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
     const version = ++fetchVersion.current;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
-    // 'loading' only matters while there is nothing to show; a background refresh of a
-    // profile already on screen must not flip the app back to a spinner.
-    setProfileStatus((prev) => (prev === 'ready' ? prev : 'loading'));
+    // 'loading' is only for the first fetch after sign-in. A refresh of something already
+    // on screen — the profile, or the "can't reach the server" / "not active" screens
+    // with their Try again and Sign out buttons — must not swap it for a spinner.
+    setProfileStatus((prev) => (prev === 'idle' ? 'loading' : prev));
     // Set when the server could not be reached or answered with an error, as opposed
     // to answering "no such row".
     let failed = false;
@@ -188,7 +192,11 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
         return result;
       }
       if (!failed) {
-        setProfileStatus((prev) => (prev === 'ready' ? prev : 'missing'));
+        // The server answered and there is no row for this account. Say so even if a
+        // profile was on screen: keeping it would keep its access after the account
+        // was removed elsewhere.
+        setProfileStatus('missing');
+        if (isMounted.current) setProfile((prev) => (prev && prev.email === email ? null : prev));
         return null;
       }
       // Unreachable server: fall back to the last profile this device saw for this
@@ -329,6 +337,7 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
         if (!isMounted.current) return;
         setSession(existing);
         setUser(existing?.user ?? null);
+        emailRef.current = existing?.user?.email ?? null;
         // AppState only calls its listener after a transition; begin refresh on the
         // initial foregrounded launch as well.
         supabase.auth.startAutoRefresh();
@@ -350,19 +359,20 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, newSession) => {
       if (!isMounted.current) return;
+      const previousEmail = emailRef.current;
       setSession(newSession);
       setUser(newSession?.user ?? null);
+      // Set here, not at render: the offline fallback in fetchProfile reads it and can
+      // run before React has rendered the new user.
+      emailRef.current = newSession?.user?.email ?? null;
       if (newSession?.user?.email) {
         // A different account than the profile on screen: drop it before loading, so
         // the new person never sees (or inherits access from) the previous one.
-        const incoming = newSession.user.email;
-        setProfile((prev) => {
-          if (prev && prev.email !== incoming) {
-            setProfileStatus('loading');
-            return null;
-          }
-          return prev;
-        });
+        if (profileEmailRef.current && profileEmailRef.current !== newSession.user.email) {
+          profileEmailRef.current = null;
+          setProfile(null);
+          setProfileStatus('idle');
+        }
         // A null here is a failed, superseded or not-found fetch. None of those is a
         // reason to throw away a profile already on screen (this fires on every token
         // refresh, i.e. every time the app comes to the foreground).
@@ -374,6 +384,8 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
         fetchVersion.current += 1;
         setProfile(null);
         setProfileStatus('idle');
+        // Their cached profile goes too; signOut() does the same for a manual sign-out.
+        if (previousEmail) void AsyncStorage.removeItem(profileCacheKey(previousEmail)).catch(() => {});
       }
     });
 

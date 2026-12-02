@@ -60,7 +60,6 @@ export default function ProfileScreen() {
     ? JSON.stringify([
         profile.email, profile.display_name, profile.birth_date, profile.birth_city,
         profile.quiz_data?.birth_hour, profile.quiz_data?.birth_minute,
-        profile.notifications_enabled, profile.notification_hour, profile.notification_minute,
       ])
     : '';
 
@@ -75,15 +74,22 @@ export default function ProfileScreen() {
       if (qd?.birth_hour != null && qd?.birth_minute != null) {
         setBirthTime(`${String(qd.birth_hour).padStart(2, '0')}:${String(qd.birth_minute).padStart(2, '0')}`);
       }
-      setNotifEnabled(profile.notifications_enabled);
-      setNotifHour(profile.notification_hour);
-      setNotifMinute(profile.notification_minute);
     }
     // Keyed on the stored values, not the profile object: a fresh object arrives every
     // time the app returns to the foreground, and resetting on that wiped whatever the
     // person had typed but not yet saved.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profileFormKey]);
+
+  // Its own effect: the reminder switch saves the moment it's tapped, and resetting the
+  // whole form on that discarded a name or birthplace typed but not yet saved.
+  useEffect(() => {
+    if (!profile) return;
+    setNotifEnabled(profile.notifications_enabled);
+    setNotifHour(profile.notification_hour);
+    setNotifMinute(profile.notification_minute);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile?.email, profile?.notifications_enabled, profile?.notification_hour, profile?.notification_minute]);
 
   useEffect(() => {
     return () => {

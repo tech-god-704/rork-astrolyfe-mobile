@@ -114,6 +114,9 @@ function AppTabs() {
   useTheme();
   return (
     <Tabs
+      // Back from a screen that isn't on the tab bar (Forecast, Birth chart) returns to
+      // the tab it was opened from. The default jumps to the first tab instead.
+      backBehavior="history"
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: Colors.tabBarActive,

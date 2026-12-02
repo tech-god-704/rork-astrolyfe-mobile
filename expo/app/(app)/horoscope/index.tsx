@@ -135,7 +135,7 @@ export default function HoroscopeScreen() {
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.purple} />}
         >
-          <BackButton fallback="/(app)/insights" label="Insights" />
+          <BackButton fallback="/(app)/insights" />
           {/* Header. The sign shows only on the general reading, which is the one it drives. */}
           <View style={styles.header}>
             <View>
