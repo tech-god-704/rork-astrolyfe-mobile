@@ -24,9 +24,9 @@ export default function NotFoundScreen() {
           </View>
           <View style={styles.kickerRow}>
             <Sparkles size={13} color={Colors.lavenderIce} />
-            <Text style={styles.kicker}>LOST IN THE COSMOS</Text>
+            <Text style={styles.kicker}>PAGE NOT FOUND</Text>
           </View>
-          <Text style={styles.title}>This path isn&apos;t in your chart.</Text>
+          <Text style={styles.title}>We couldn&apos;t find that page.</Text>
           <Text style={styles.message}>
             The page may have moved, but your cosmic profile and readings are still right where you left them.
           </Text>

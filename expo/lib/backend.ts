@@ -8,20 +8,21 @@
  */
 
 import { getAccessToken } from './pocketbase';
+import { timedFetch } from './timedFetch';
 
 const API_BASE = 'https://astrolyfe.co/api';
 
-async function authedPost(path: string, body: Record<string, unknown> = {}): Promise<any> {
+async function authedPost(path: string, body: Record<string, unknown> = {}, timeoutMs?: number): Promise<any> {
   const token = await getAccessToken();
   if (!token) throw new Error('Not signed in');
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await timedFetch(`${API_BASE}${path}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify(body),
-  });
+  }, timeoutMs);
   const json = await res.json().catch(() => ({}));
   if (!res.ok && !json?.error) {
     throw new Error(json?.message || `Request failed (${res.status})`);
@@ -30,7 +31,7 @@ async function authedPost(path: string, body: Record<string, unknown> = {}): Pro
 }
 
 async function publicPost(path: string, body: Record<string, unknown>): Promise<any> {
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await timedFetch(`${API_BASE}${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -83,7 +84,9 @@ export function getReports(metaOnly = false): Promise<ReportsResponse> {
 
 /** Full account deletion (server also cleans Stripe/Brevo/portraits). */
 export function deleteAccountServer(cancelSubscription = false): Promise<{ success: boolean; deleted?: boolean; error?: string }> {
-  return authedPost('/delete-account.php', { cancel_subscription: cancelSubscription });
+  // Deletion cancels billing and removes mail-list entries and files before the account
+  // itself; giving up at the default 15 s could abandon one that is still running.
+  return authedPost('/delete-account.php', { cancel_subscription: cancelSubscription }, 60000);
 }
 
 export function cancelSubscriptionAtPeriodEnd(reason?: string): Promise<{ success: boolean; error?: string }> {

@@ -25,6 +25,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
+import { timedFetch } from './timedFetch';
 
 const PB_URL =
   process.env.EXPO_PUBLIC_POCKETBASE_URL || 'https://astrolyfe-main.cloudpod.pro';
@@ -77,9 +78,20 @@ function emit(event: string): void {
   });
 }
 
-async function loadAuth(): Promise<void> {
-  if (loaded) return;
-  loaded = true;
+// One shared read of the stored session. Marking it "loaded" before the keychain had
+// answered let a second caller (getAccessToken, onAuthStateChange) see a null token
+// while the first was still reading, and report "signed out" for a signed-in user.
+let loadPromise: Promise<void> | null = null;
+
+function loadAuth(): Promise<void> {
+  if (loaded) return Promise.resolve();
+  loadPromise ??= readStoredAuth().finally(() => {
+    loaded = true;
+  });
+  return loadPromise;
+}
+
+async function readStoredAuth(): Promise<void> {
   try {
     let raw: string | null = null;
     if (Platform.OS !== 'web') {
@@ -92,7 +104,7 @@ async function loadAuth(): Promise<void> {
     if (!raw) {
       raw = await AsyncStorage.getItem(AUTH_KEY);
       // Migrate sessions written by older builds into the platform keychain.
-      if (raw && Platform.OS !== 'web') {
+      if (raw && !loaded && Platform.OS !== 'web') {
         try {
           await SecureStore.setItemAsync(AUTH_KEY, raw);
           await AsyncStorage.removeItem(AUTH_KEY);
@@ -101,14 +113,17 @@ async function loadAuth(): Promise<void> {
         }
       }
     }
-    if (raw) {
+    // A sign-in that finished while this read was in flight wins: memory is newer.
+    if (raw && !loaded) {
       const parsed = JSON.parse(raw);
       currentToken = parsed?.token ?? null;
       currentUser = parsed?.user ?? null;
     }
   } catch {
-    currentToken = null;
-    currentUser = null;
+    if (!loaded) {
+      currentToken = null;
+      currentUser = null;
+    }
   }
 }
 
@@ -166,15 +181,22 @@ async function refreshAuth(): Promise<void> {
   await loadAuth();
   if (!currentToken || refreshInFlight) return refreshInFlight ?? undefined;
 
+  // The session this refresh was started for. If the person signs out (or signs in as
+  // someone else) while the request is in flight, its answer belongs to a session that
+  // no longer exists and must not be saved over the new state.
+  const startedWith = currentToken;
+
   const work = (async () => {
     try {
       const res = await pbFetch('/api/collections/users/auth-refresh', { method: 'POST' });
       if (typeof res?.token !== 'string' || !res?.record) {
         throw new Error('PocketBase returned an invalid refreshed session');
       }
+      if (currentToken !== startedWith) return;
       await saveAuth(res.token, res.record as PbUser);
       emit('TOKEN_REFRESHED');
     } catch (e: any) {
+      if (currentToken !== startedWith) return;
       // Offline/temporary failures should not force a customer out. A rejected
       // token, however, cannot recover and must not leave a misleading session.
       if (e?.status === 401 || e?.status === 403) {
@@ -206,7 +228,7 @@ async function pbFetch(
   if (currentToken) headers.Authorization = currentToken;
   if (init.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
 
-  const res = await fetch(`${PB_URL}${path}`, { ...init, headers, signal });
+  const res = await timedFetch(`${PB_URL}${path}`, { ...init, headers, signal });
   const text = await res.text();
   let body: any = {};
   if (text) {
@@ -234,7 +256,8 @@ function filterValue(v: unknown): string {
   if (typeof v === 'boolean') return v ? 'true' : 'false';
   if (typeof v === 'number') return String(v);
   if (v === null || v === undefined) return 'null';
-  return `'${String(v).replace(/'/g, "\\'")}'`;
+  // Backslashes first: otherwise a value ending in "\" would escape the closing quote.
+  return `'${String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
 }
 
 /**
@@ -273,9 +296,11 @@ export async function uploadFile(
   const headers: Record<string, string> = {};
   if (currentToken) headers.Authorization = currentToken;
 
-  const res = await fetch(
+  // Uploads get longer than a JSON call: a photo over a slow connection is legitimate.
+  const res = await timedFetch(
     `${PB_URL}/api/collections/${encodeURIComponent(collection)}/records/${recordId}`,
     { method: 'PATCH', headers, body: form },
+    45000,
   );
   const text = await res.text();
   let body: any = {};
@@ -398,6 +423,11 @@ class Query<T = any> implements PromiseLike<Result<T>> {
 
   private async runUpdate(values: Record<string, unknown>): Promise<Result<any>> {
     const rows = await this.fetchRows(['id']);
+    // Nothing matched: reporting success here told people their profile was saved
+    // when no row existed to save it to.
+    if (rows.length === 0) {
+      return { data: null, error: { message: 'Nothing was saved: the record could not be found.', code: 'NO_MATCH' } };
+    }
     const out = [];
     for (const row of rows) {
       out.push(

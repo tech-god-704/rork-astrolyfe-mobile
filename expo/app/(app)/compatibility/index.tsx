@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable, TextInput, Share } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable, TextInput, Share, Alert, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,6 +7,7 @@ import { useRouter } from 'expo-router';
 import { Users, Heart, MapPin, Search, X, Lock, Share2, ChevronRight, Pencil } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import Colors from '@/constants/colors';
+import { useDayKey } from '@/lib/useNow';
 import { Fonts } from '@/constants/theme';
 import { useAuth } from '@/providers/AuthProvider';
 import GlassCard from '@/components/GlassCard';
@@ -112,25 +113,28 @@ export default function CoupleMapScreen() {
   const partnerLabel = partner?.name.trim() || 'Them';
 
   // When both Venus lines are switched on at once — the time to go to that city together.
-  const dayKey = new Date().toDateString();
-  const { together, togetherLive } = useMemo<{ together: TimingWindow | null; togetherLive: boolean }>(() => {
-    const sw = me && them ? sharedWindow(me, them, 'Venus') : null;
-    return sw
-      ? { together: { ...sw.mine, start: sw.start, end: sw.end }, togetherLive: sw.live }
-      : { together: null, togetherLive: false };
-    // dayKey is deliberately a dependency: the window moves with today's date.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [me, them, dayKey]);
-
-  // Other stretches this year when both love lines are active, besides the one featured.
-  const moreDates = useMemo(() => {
-    if (!me || !them || !together) return [];
-    return sharedWindows(me, them, 'Venus')
-      .filter((w) => w.end.getTime() < together.start.getTime() || w.start.getTime() > together.end.getTime())
-      .slice(0, 3);
+  const dayKey = useDayKey();
+  const { together, togetherLive, moreDates } = useMemo(() => {
+    const none = { together: null as TimingWindow | null, togetherLive: false, moreDates: [] as { start: Date; end: Date }[] };
+    if (!me || !them) return none;
+    const sw = sharedWindow(me, them, 'Venus');
+    if (!sw) return none;
+    // sharedWindow picks the best pair of aspects, but several pairs often cover
+    // back-to-back days. Show the whole stretch both lines stay active, so the card
+    // doesn't say "until Sep 28" when it really runs to Oct 8.
+    const all = sharedWindows(me, them, 'Venus');
+    const whole = all.find((w) => w.start.getTime() <= sw.start.getTime() && w.end.getTime() >= sw.end.getTime());
+    const start = whole?.start ?? sw.start;
+    const end = whole?.end ?? sw.end;
+    return {
+      together: { ...sw.mine, start, end } as TimingWindow,
+      togetherLive: whole?.live ?? sw.live,
+      // Other stretches this year, besides the one featured.
+      moreDates: all.filter((w) => w !== whole && (w.end.getTime() < start.getTime() || w.start.getTime() > end.getTime())).slice(0, 3),
+    };
     // dayKey is deliberately a dependency: the windows move with today's date.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [me, them, together, dayKey]);
+  }, [me, them, dayKey]);
 
   const cityMatches = useMemo(() => searchCities(cityQuery, 5), [cityQuery]);
 
@@ -177,10 +181,22 @@ export default function CoupleMapScreen() {
     if (email) await AsyncStorage.setItem(couplePartnerKey(email), JSON.stringify(saved)).catch(() => {});
   };
 
-  const remove = async () => {
+  const removeNow = async () => {
     setPartner(null);
     setEditing(false);
     if (email) await AsyncStorage.removeItem(couplePartnerKey(email)).catch(() => {});
+  };
+
+  // One tap used to erase the person's details with no way back.
+  const remove = () => {
+    if (Platform.OS === 'web') {
+      void removeNow();
+      return;
+    }
+    Alert.alert(`Remove ${partnerLabel}?`, 'Their birth details will be deleted from this phone.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Remove', style: 'destructive', onPress: () => void removeNow() },
+    ]);
   };
 
   const shareLoveCity = async () => {
@@ -204,6 +220,7 @@ export default function CoupleMapScreen() {
       <AppBackground />
       <SafeAreaView style={styles.safeArea} edges={['top']}>
         <ScrollView
+          automaticallyAdjustKeyboardInsets
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
@@ -230,7 +247,7 @@ export default function CoupleMapScreen() {
                 accessibilityRole="button"
               >
                 <Text style={styles.primaryBtnText}>Add birth details</Text>
-                <ChevronRight size={16} color={Colors.paperInk} />
+                <ChevronRight size={16} color="#FFFFFF" />
               </Pressable>
             </GlassCard>
           ) : showForm ? (
@@ -308,7 +325,7 @@ export default function CoupleMapScreen() {
               <View style={styles.formButtons}>
                 <Pressable style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]} onPress={save} accessibilityRole="button">
                   <Text style={styles.primaryBtnText}>Map us</Text>
-                  <Heart size={14} color={Colors.paperInk} />
+                  <Heart size={14} color="#FFFFFF" />
                 </Pressable>
                 {partner && (
                   <Pressable onPress={() => setEditing(false)} style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]} accessibilityRole="button">
@@ -328,11 +345,11 @@ export default function CoupleMapScreen() {
             <>
               <View style={styles.pairRow}>
                 <Text style={styles.pairText}>You + {partnerLabel}</Text>
-                <Pressable onPress={startEditing} hitSlop={8} style={styles.pairAction} accessibilityRole="button" accessibilityLabel="Edit their details">
+                <Pressable onPress={startEditing} hitSlop={14} style={styles.pairAction} accessibilityRole="button" accessibilityLabel="Edit their details">
                   <Pencil size={14} color={Colors.textMuted} />
                   <Text style={styles.pairActionText}>Edit</Text>
                 </Pressable>
-                <Pressable onPress={remove} hitSlop={8} style={styles.pairAction} accessibilityRole="button" accessibilityLabel="Remove this person">
+                <Pressable onPress={remove} hitSlop={14} style={styles.pairAction} accessibilityRole="button" accessibilityLabel="Remove this person">
                   <X size={14} color={Colors.textMuted} />
                   <Text style={styles.pairActionText}>Remove</Text>
                 </Pressable>
@@ -464,7 +481,7 @@ const createStyles = () => StyleSheet.create({
   privacyText: { color: Colors.textMuted, fontSize: 12, flex: 1 },
   formButtons: { flexDirection: 'row', gap: 10, marginTop: 6 },
   primaryBtn: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, backgroundColor: Colors.purple, paddingHorizontal: 18, paddingVertical: 12, borderRadius: 999 },
-  primaryBtnText: { color: Colors.paperInk, fontSize: 14, fontWeight: '800' },
+  primaryBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
   secondaryBtn: { paddingHorizontal: 16, paddingVertical: 12, borderRadius: 999, borderWidth: 1, borderColor: Colors.bgCardBorder },
   secondaryBtnText: { color: Colors.textSecondary, fontSize: 14, fontWeight: '700' },
 

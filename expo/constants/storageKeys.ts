@@ -59,6 +59,20 @@ export function homeCityKey(email: string): string {
   return `astrolyfe:home_city:${email}`;
 }
 
+/**
+ * The last profile this device loaded for an account, so the app still opens (and the
+ * on-device features still work) when the server can't be reached. Cleared on sign-out
+ * and account deletion.
+ */
+export function profileCacheKey(email: string): string {
+  return `astrolyfe:profile_cache:${email}`;
+}
+
+/** Cities the person has starred on Places, per account. On this device only. */
+export function savedPlacesKey(email: string): string {
+  return `astrolyfe:saved_places:${email}`;
+}
+
 /** Set once the person dismisses the "How AstroLyfe works" card on Places. */
 export function placesIntroSeenKey(email: string): string {
   return `astrolyfe:places_intro_seen:${email}`;
@@ -70,5 +84,12 @@ export function placesIntroSeenKey(email: string): string {
  * paths.
  */
 export function accountLocalKeys(email: string): string[] {
-  return [onboardingDoneKey(email), couplePartnerKey(email), homeCityKey(email), placesIntroSeenKey(email)];
+  return [
+    onboardingDoneKey(email),
+    couplePartnerKey(email),
+    homeCityKey(email),
+    placesIntroSeenKey(email),
+    profileCacheKey(email),
+    savedPlacesKey(email),
+  ];
 }

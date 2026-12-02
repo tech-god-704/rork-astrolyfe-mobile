@@ -236,7 +236,18 @@ function closestHit(line: PlanetLine, city: City): PlaceHit | null {
     if (lineLon === null) continue;
     const dLon = Math.abs(norm180(city.lon - lineLon));
     if (dLon > MAX_LON_DEG) continue;
-    const km = dLon * KM_PER_DEG * Math.cos(city.lat * DEG);
+    let km = dLon * KM_PER_DEG * Math.cos(city.lat * DEG);
+    // That is the east–west gap. MC/IC lines run north–south, so it is the true distance;
+    // rising and partner lines slant, steeply at high latitude, and the nearest point on
+    // them is closer than due east or west. Correct by the line's slope here.
+    if (angle === 'ASC' || angle === 'DSC') {
+      const above = lineLonAt(line, angle, city.lat + 0.5);
+      const below = lineLonAt(line, angle, city.lat - 0.5);
+      if (above !== null && below !== null) {
+        const slope = norm180(above - below) * Math.cos(city.lat * DEG);
+        km /= Math.sqrt(1 + slope * slope);
+      }
+    }
     if (km > MAX_KM) continue;
     if (!best || km < best.distanceKm) {
       best = { city, planet: line.planet, angle, distanceKm: km, strength: strengthOf(km) };

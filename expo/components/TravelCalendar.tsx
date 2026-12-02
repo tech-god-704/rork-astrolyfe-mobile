@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { MapPin, ChevronRight } from 'lucide-react-native';
 import Colors from '@/constants/colors';
+import { useDayKey } from '@/lib/useNow';
 import { Fonts } from '@/constants/theme';
 import GlassCard from '@/components/GlassCard';
 import { useThemedStyles } from '@/providers/ThemeProvider';
@@ -15,9 +16,9 @@ const PLANETS = THEMES.map((t) => t.planet);
  * The year ahead in date order: when each life area's places are active, and the city
  * where that area is strongest. Tapping a row shows that life area on the map.
  */
-export default function TravelCalendar({ birth, onPick }: { birth: BirthMoment; onPick: (theme: Theme) => void }) {
+function TravelCalendar({ birth, onPick }: { birth: BirthMoment; onPick: (theme: Theme) => void }) {
   const styles = useThemedStyles(createStyles);
-  const dayKey = new Date().toDateString();
+  const dayKey = useDayKey();
 
   const rows = useMemo(() => {
     const topCity = new Map<PlacePlanet, string | null>();
@@ -74,6 +75,8 @@ export default function TravelCalendar({ birth, onPick }: { birth: BirthMoment; 
     </View>
   );
 }
+
+export default React.memo(TravelCalendar);
 
 const createStyles = () => StyleSheet.create({
   wrap: { marginBottom: 30 },

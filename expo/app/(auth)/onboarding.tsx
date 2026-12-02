@@ -264,7 +264,7 @@ export default function OnboardingScreen() {
       </View>
       <View style={styles.valueNote}>
         <Text style={styles.valueNoteTitle}>Why the exact time matters</Text>
-        <Text style={styles.valueNoteText}>Every hour of birth time moves your lines about 1,000 miles. Without it you still get your sign and forecast, but not your map.</Text>
+        <Text style={styles.valueNoteText}>Every hour of birth time moves your lines about 1,000 miles. Without it we can&apos;t place your lines, so the map stays empty until you add it.</Text>
       </View>
       <Pressable
         style={({ pressed }) => [styles.nextBtn, pressed && styles.btnPressed]}

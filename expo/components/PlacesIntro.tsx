@@ -60,7 +60,7 @@ export default function PlacesIntro({ onDone }: { onDone: () => void }) {
         accessibilityRole="button"
         accessibilityLabel="Got it, hide this guide"
       >
-        <Check size={16} color={Colors.paperInk} />
+        <Check size={16} color="#FFFFFF" />
         <Text style={styles.buttonText}>Got it</Text>
       </Pressable>
     </LinearGradient>
@@ -77,6 +77,6 @@ const createStyles = () => StyleSheet.create({
   stepTitle: { color: Colors.textPrimary, fontSize: 16, fontFamily: Fonts.display, fontWeight: '800' },
   stepText: { color: Colors.textSecondary, fontSize: 13, lineHeight: 19 },
   button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: Colors.purple, paddingHorizontal: 18, paddingVertical: 11, borderRadius: 999, marginTop: 2 },
-  buttonText: { color: Colors.paperInk, fontSize: 14, fontWeight: '800' },
+  buttonText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
   pressed: { opacity: 0.8 },
 });

@@ -50,7 +50,7 @@ for (let i = 0; i < 40; i++) {
       const before = new Date(w.start); before.setDate(before.getDate() - 1);
       const after = new Date(w.end); after.setDate(after.getDate() + 1);
       const edgeStart = w.start.toDateString() === new Date(new Date(from).setHours(12, 0, 0, 0)).toDateString();
-      const edgeEnd = w.end.toDateString() === last.toDateString();
+      const edgeEnd = false;
       const outside = (edgeStart || orbAt(b, natal, w.activator, w.aspect, before) > o) && (edgeEnd || orbAt(b, natal, w.activator, w.aspect, after) > o);
       const peakInRange = w.peak >= w.start && w.peak <= w.end;
       if (!(inside && outside && peakInRange && w.score > 0)) bad++;
@@ -132,10 +132,49 @@ ok('shared window list is sorted, merged and inside both charts', swBad === 0, `
 
 // Formatting
 const D = (m: number, d: number, y = 2027) => new Date(y, m - 1, d, 12);
-ok('format same month', formatWindow({ start: D(3, 4), end: D(3, 19) }) === 'Mar 4 – 19');
-ok('format across months', formatWindow({ start: D(3, 28), end: D(4, 6) }) === 'Mar 28 – Apr 6');
-ok('format single day', formatWindow({ start: D(3, 4), end: D(3, 4) }) === 'Mar 4');
-ok('format across years', formatWindow({ start: D(12, 28, 2026), end: D(1, 3, 2027) }) === 'Dec 28 – Jan 3, 2027');
+ok('format same month', formatWindow({ start: D(3, 4), end: D(3, 19) }, D(1, 1)) === 'Mar 4 – 19');
+ok('format across months', formatWindow({ start: D(3, 28), end: D(4, 6) }, D(1, 1)) === 'Mar 28 – Apr 6');
+ok('format single day', formatWindow({ start: D(3, 4), end: D(3, 4) }, D(1, 1)) === 'Mar 4');
+ok('format across years', formatWindow({ start: D(12, 28, 2026), end: D(1, 3, 2027) }, D(12, 1, 2026)) === 'Dec 28 – Jan 3, 2027');
+
+ok('format names the year when the dates are next year', formatWindow({ start: D(10, 13, 2027), end: D(10, 24, 2027) }, D(10, 24, 2026)) === 'Oct 13 – 24, 2027' && formatWindow({ start: D(3, 4, 2027), end: D(3, 4, 2027) }, D(12, 1, 2026)) === 'Mar 4, 2027');
+
+// Windows are followed past the scan horizon to their real end, not cut at the edge.
+{
+  const b: BirthMoment = { year: 1969, month: 11, day: 22, hour: 16, minute: 42, utcOffsetMinutes: -420 };
+  const f = new Date(2026, 9, 24, 9, 0);
+  const edge = new Date(f); edge.setHours(12, 0, 0, 0); edge.setDate(edge.getDate() + 365);
+  const ws = activationWindows(b, 'Moon', f, 365);
+  const atEdge = ws.filter(w => w.start <= edge && w.end >= edge);
+  ok('a window crossing the horizon keeps its real end', atEdge.length > 0 && atEdge.every(w => w.end > edge), atEdge.map(w => formatWindow(w, f)).join(' | '));
+  ok('no window starts after the horizon', ws.every(w => w.start <= edge));
+  let cut = 0; rnd = 9;
+  for (let i = 0; i < 200; i++) {
+    const bb: BirthMoment = { year: 1950 + Math.floor(r() * 55), month: 1 + Math.floor(r() * 12), day: 1 + Math.floor(r() * 28), hour: Math.floor(r() * 24), minute: 0, utcOffsetMinutes: 0 };
+    for (const p of ['Sun', 'Moon', 'Venus', 'Mars', 'Jupiter'] as PlacePlanet[]) for (const w of activationWindows(bb, p, f, 365)) {
+      const after = new Date(w.end); after.setDate(after.getDate() + 1);
+      if (orbAt(bb, p, w.activator, w.aspect, after) <= ORB[w.activator]) cut++;
+    }
+  }
+  ok('no window in 200 charts is cut short', cut === 0, `${cut} cut`);
+}
+
+// A live window is never dropped from the calendar for a later, stronger one.
+{
+  const b: BirthMoment = { year: 2004, month: 8, day: 24, hour: 17, minute: 1, utcOffsetMinutes: 660 };
+  const f = new Date(2026, 11, 22, 9, 0);
+  const pt2 = placeTiming(b, 'Mars', f);
+  const cal = travelCalendar(b, ['Mars'], f, 365, 20);
+  ok('calendar shows the window that is live now', !pt2.now || cal.some(e => e.live), cal.slice(0, 2).map(e => formatWindow(e.window, f)).join(' | '));
+  let miss = 0; rnd = 4;
+  for (let i = 0; i < 150; i++) {
+    const bb: BirthMoment = { year: 1950 + Math.floor(r() * 55), month: 1 + Math.floor(r() * 12), day: 1 + Math.floor(r() * 28), hour: Math.floor(r() * 24), minute: 0, utcOffsetMinutes: 0 };
+    for (const p of ['Sun', 'Moon', 'Venus', 'Mars', 'Jupiter'] as PlacePlanet[]) {
+      if (placeTiming(bb, p, f).now && !travelCalendar(bb, [p], f, 365, 50).some(e => e.live)) miss++;
+    }
+  }
+  ok('calendar agrees with "Active now" for 150 charts', miss === 0, `${miss} mismatches`);
+}
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASS');
 process.exit(fail ? 1 : 0);

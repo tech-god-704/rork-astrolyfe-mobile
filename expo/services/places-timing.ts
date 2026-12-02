@@ -67,6 +67,9 @@ export function describeWindow(w: TimingWindow, natal: PlacePlanet): string {
   return `${ACTIVATOR_PHRASE[w.activator]} your ${AREA[natal]} places`;
 }
 
+/** Longest any window lasts (slow Jupiter, stationing), with margin. */
+const SCAN_TAIL_DAYS = 150;
+
 function noon(d: Date): Date {
   const n = new Date(d);
   n.setHours(12, 0, 0, 0);
@@ -110,7 +113,10 @@ export function activationWindows(
   days = 365,
 ): TimingWindow[] {
   const natalLon = longitudeOfDate(natal, T(julianDayUT(birth)));
-  const { dates, lon: sky } = skyFrom(noon(from), days);
+  // Scan past the horizon so a window that starts inside it is followed to its real
+  // end. Stopping at the edge cut such windows short ("Oct 13 – 24" for one that runs
+  // to Nov 2). Windows that only start after the horizon are not opened.
+  const { dates, lon: sky } = skyFrom(noon(from), days + SCAN_TAIL_DAYS);
 
   const windows: TimingWindow[] = [];
   for (const act of ACTIVATORS) {
@@ -133,7 +139,10 @@ export function activationWindows(
       for (let i = 0; i < dates.length; i++) {
         const orb = Math.abs(angularSeparation(sky[act.planet][i], natalLon) - asp.angle);
         if (orb <= act.orb) {
-          if (runStart < 0) runStart = i;
+          if (runStart < 0) {
+            if (i > days) continue;
+            runStart = i;
+          }
           if (orb < bestOrb) { bestOrb = orb; bestDay = i; }
         } else if (runStart >= 0) {
           close(i - 1);
@@ -170,14 +179,16 @@ export function placeTiming(birth: BirthMoment, natal: PlacePlanet, from: Date =
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** "Mar 4 – 19", "Mar 28 – Apr 6", or "Mar 4" for a single day. */
-export function formatWindow(w: Pick<TimingWindow, 'start' | 'end'>): string {
+export function formatWindow(w: Pick<TimingWindow, 'start' | 'end'>, now: Date = new Date()): string {
   const s = w.start;
   const e = w.end;
   const sm = MONTHS[s.getMonth()];
   const em = MONTHS[e.getMonth()];
-  if (s.toDateString() === e.toDateString()) return `${sm} ${s.getDate()}`;
-  const yearNote = e.getFullYear() !== s.getFullYear() ? `, ${e.getFullYear()}` : '';
-  if (sm === em && !yearNote) return `${sm} ${s.getDate()} – ${e.getDate()}`;
+  // Name the year whenever the dates are not in the current one: "Oct 13 – 24" shown in
+  // late October, but meaning next October, reads as ending today.
+  const yearNote = e.getFullYear() !== s.getFullYear() || e.getFullYear() !== now.getFullYear() ? `, ${e.getFullYear()}` : '';
+  if (s.toDateString() === e.toDateString()) return `${sm} ${s.getDate()}${yearNote}`;
+  if (sm === em && s.getFullYear() === e.getFullYear()) return `${sm} ${s.getDate()} – ${e.getDate()}${yearNote}`;
   return `${sm} ${s.getDate()} – ${em} ${e.getDate()}${yearNote}`;
 }
 
@@ -284,12 +295,18 @@ export function travelCalendar(
   const today = noon(from).getTime();
   const out: CalendarEntry[] = [];
   for (const natal of natals) {
+    // Keep the windows that matter most and don't overlap: anything live first (it must
+    // agree with "Active now" elsewhere in the app), then by strength.
+    const candidates = activationWindows(birth, natal, from, days)
+      .filter((w) => w.end.getTime() >= today)
+      .sort((x, y) => {
+        const lx = x.start.getTime() <= today ? 1 : 0;
+        const ly = y.start.getTime() <= today ? 1 : 0;
+        return ly - lx || y.score - x.score;
+      });
     const kept: TimingWindow[] = [];
-    for (const w of activationWindows(birth, natal, from, days)) {
-      if (w.end.getTime() < today) continue;
-      const clash = kept.findIndex((k) => w.start.getTime() <= k.end.getTime() && w.end.getTime() >= k.start.getTime());
-      if (clash < 0) kept.push(w);
-      else if (w.score > kept[clash].score) kept[clash] = w;
+    for (const w of candidates) {
+      if (kept.every((k) => w.start.getTime() > k.end.getTime() || w.end.getTime() < k.start.getTime())) kept.push(w);
     }
     for (const window of kept) out.push({ natal, window, live: window.start.getTime() <= today });
   }

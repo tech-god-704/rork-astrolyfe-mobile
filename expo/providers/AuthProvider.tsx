@@ -10,8 +10,9 @@ import { supabase, getFileUrl } from '@/lib/supabase';
 import { verifySubscriptionLive, deleteAccountServer } from '@/lib/backend';
 import { normalizeBirthDate } from '@/lib/validation';
 import { syncDailyReminder, cancelDailyReminder } from '@/services/notifications';
-import { accountLocalKeys } from '@/constants/storageKeys';
+import { accountLocalKeys, profileCacheKey } from '@/constants/storageKeys';
 import { sunSignFromBirth } from '@/services/places-birth';
+import { clearForecastCache } from '@/services/horoscope-cache';
 import type { City } from '@/data/cities';
 
 export interface QuizData {
@@ -87,6 +88,9 @@ export function hasBillableSubscription(status: string | null | undefined): bool
   return !!status && BILLING_ACTIVE_STATUSES.includes(status);
 }
 
+/** How long a cached profile may stand in for an unreachable server. */
+const PROFILE_CACHE_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
+
 function checkIsAdmin(profile: UserProfile | null): boolean {
   // profiles.is_admin is the real mechanism, and the backend pins that field against
   // anything but a superuser write, so a user cannot grant it to themselves.
@@ -99,8 +103,16 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isReady, setIsReady] = useState<boolean>(false);
+  // Why there is (or isn't) a profile yet. Without this, "the server didn't answer" and
+  // "this account has no subscription" looked identical, and a paying customer on a
+  // bad connection was shown the no-subscription screen.
+  const [profileStatus, setProfileStatus] = useState<'idle' | 'loading' | 'ready' | 'missing' | 'failed'>('idle');
 
   const fetchVersion = useRef(0);
+  // The signed-in email, readable from callbacks that must not re-create on every
+  // auth change (signOut).
+  const emailRef = useRef<string | null>(null);
+  emailRef.current = user?.email ?? null;
   const isMounted = useRef(true);
   const lastLiveEntitlementCheck = useRef(0);
 
@@ -162,9 +174,49 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
     const version = ++fetchVersion.current;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
+    // 'loading' only matters while there is nothing to show; a background refresh of a
+    // profile already on screen must not flip the app back to a spinner.
+    setProfileStatus((prev) => (prev === 'ready' ? prev : 'loading'));
+    // Set when the server could not be reached or answered with an error, as opposed
+    // to answering "no such row".
+    let failed = false;
+    const settle = async (result: UserProfile | null): Promise<UserProfile | null> => {
+      if (version !== fetchVersion.current) return null;
+      if (result) {
+        setProfileStatus('ready');
+        void AsyncStorage.setItem(profileCacheKey(email), JSON.stringify({ savedAt: Date.now(), profile: result })).catch(() => {});
+        return result;
+      }
+      if (!failed) {
+        setProfileStatus((prev) => (prev === 'ready' ? prev : 'missing'));
+        return null;
+      }
+      // Unreachable server: fall back to the last profile this device saw for this
+      // account, so the map, compass and dates (all worked out on the phone) keep
+      // working offline. Nothing cached means a clear "can't reach the server" state.
+      try {
+        const raw = await AsyncStorage.getItem(profileCacheKey(email));
+        const entry = raw ? (JSON.parse(raw) as { savedAt?: number; profile?: UserProfile }) : null;
+        // Good for two weeks without the server: long enough for a trip with no signal,
+        // short enough that a lapsed account isn't kept open indefinitely offline.
+        const fresh = !!entry?.savedAt && Date.now() - entry.savedAt < PROFILE_CACHE_MAX_AGE_MS;
+        const cached = fresh ? entry?.profile ?? null : null;
+        // Only for the account still signed in: a sign-out or account switch while this
+        // was reading must not put the previous person's profile on screen.
+        if (version !== fetchVersion.current || emailRef.current !== email) return null;
+        if (cached && cached.email === email) {
+          setProfileStatus('ready');
+          return cached;
+        }
+      } catch {
+        // Unreadable cache — treat as none.
+      }
+      setProfileStatus((prev) => (prev === 'ready' ? prev : 'failed'));
+      return null;
+    };
     try {
       // Try profiles table first (keyed by auth.users.id, has subscription data)
-      const { data: profileData } = await supabase
+      const { data: profileData, error: profileError } = await supabase
         .from('profiles')
         .select('id, email, display_name, avatar, zodiac_sign, date_of_birth, birth_city, birth_lat, birth_lon, timezone, quiz_data, onboarding_completed, notifications_enabled, notification_hour, notification_minute, subscription_status, subscription_product, subscription_period_end, trial_end_date, is_admin')
         .eq('email', email)
@@ -172,9 +224,13 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
         .maybeSingle();
 
       if (version !== fetchVersion.current) return null;
+      if (profileError) {
+        failed = true;
+        return await settle(null);
+      }
 
       if (profileData) {
-        return {
+        return await settle({
           id: profileData.id,
           email: profileData.email,
           display_name: profileData.display_name,
@@ -203,7 +259,7 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
           subscription_period_end: profileData.subscription_period_end,
           trial_end_date: profileData.trial_end_date,
           is_admin: profileData.is_admin ?? false,
-        };
+        });
       }
 
       // Fallback: the web quiz funnel writes public.users before auth signup, so a
@@ -221,11 +277,12 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
         .maybeSingle();
 
       if (version !== fetchVersion.current) return null;
-      if (userError || !userData) return null;
+      if (userError) failed = true;
+      if (userError || !userData) return await settle(null);
 
       const quiz = userData.quiz_data as QuizData | null;
 
-      return {
+      return await settle({
         id: null,
         email: userData.email,
         display_name: null,
@@ -251,10 +308,11 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
         subscription_period_end: null,
         trial_end_date: null,
         is_admin: false,
-      };
+      });
     } catch (e) {
       console.log('[Auth] Profile fetch exception:', e);
-      return null;
+      failed = true;
+      return await settle(null);
     } finally {
       clearTimeout(timer);
     }
@@ -276,7 +334,7 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
         supabase.auth.startAutoRefresh();
         if (existing?.user?.email) {
           const p = await fetchProfile(existing.user.email);
-          if (isMounted.current) setProfile(p);
+          if (isMounted.current && p) setProfile(p);
           void verifyEntitlement(existing.user.email);
         }
       } catch (e) {
@@ -295,10 +353,27 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
       setSession(newSession);
       setUser(newSession?.user ?? null);
       if (newSession?.user?.email) {
+        // A different account than the profile on screen: drop it before loading, so
+        // the new person never sees (or inherits access from) the previous one.
+        const incoming = newSession.user.email;
+        setProfile((prev) => {
+          if (prev && prev.email !== incoming) {
+            setProfileStatus('loading');
+            return null;
+          }
+          return prev;
+        });
+        // A null here is a failed, superseded or not-found fetch. None of those is a
+        // reason to throw away a profile already on screen (this fires on every token
+        // refresh, i.e. every time the app comes to the foreground).
         const p = await fetchProfile(newSession.user.email);
-        if (isMounted.current) setProfile(p);
+        if (isMounted.current && p) setProfile(p);
       } else {
+        // Signed out (including a forced sign-out after a rejected token): cancel any
+        // profile fetch still in flight so it can't repopulate state afterwards.
+        fetchVersion.current += 1;
         setProfile(null);
+        setProfileStatus('idle');
       }
     });
 
@@ -414,14 +489,20 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
   }, []);
 
   const signOut = useCallback(async () => {
+    const email = emailRef.current;
+    // First, before any await: a profile fetch landing during the steps below would
+    // otherwise re-save the cache this is about to remove.
+    fetchVersion.current += 1;
     await supabase.auth.signOut();
+    // The cached profile and forecasts belong to the account that just left this
+    // device; the next person to sign in here must not inherit them.
+    if (email) await AsyncStorage.removeItem(profileCacheKey(email)).catch(() => {});
+    await clearForecastCache().catch(() => {});
     if (isMounted.current) {
-      // Invalidate any profile request still in flight so a slow response from the
-      // previous account cannot repopulate state after logout.
-      fetchVersion.current += 1;
       setSession(null);
       setUser(null);
       setProfile(null);
+      setProfileStatus('idle');
     }
   }, []);
 
@@ -431,7 +512,7 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
       // a just-renewed subscription shows up on the very first tap.
       void verifyEntitlement(user.email, true);
       const p = await fetchProfile(user.email);
-      if (isMounted.current) setProfile(p);
+      if (isMounted.current && p) setProfile(p);
       return p;
     }
     return null;
@@ -630,6 +711,7 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
     profile,
     isLoading,
     isReady,
+    profileStatus,
     isAuthenticated: !!session,
     isAdmin,
     isSubscribed,
@@ -638,5 +720,5 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
     signOut,
     deleteAccount,
     refreshProfile,
-  }), [session, user, profile, isLoading, isReady, isAdmin, isSubscribed, signUp, signIn, signOut, deleteAccount, refreshProfile]);
+  }), [session, user, profile, isLoading, isReady, profileStatus, isAdmin, isSubscribed, signUp, signIn, signOut, deleteAccount, refreshProfile]);
 });

@@ -104,9 +104,19 @@ export function citiesToward(home: Pick<Home, 'lat' | 'lon'>, azimuth: number, c
 }
 
 /** Current wall-clock time in a city, e.g. "3:42 PM", or null where Intl lacks the zone. */
+const clockFormats = new Map<string, Intl.DateTimeFormat | null>();
+
 export function localTimeIn(tz: string, now: Date = new Date()): string | null {
+  // Building a formatter is slow and this runs for every city row on every render.
+  if (!clockFormats.has(tz)) {
+    try {
+      clockFormats.set(tz, new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' }));
+    } catch {
+      clockFormats.set(tz, null);
+    }
+  }
   try {
-    return new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' }).format(now);
+    return clockFormats.get(tz)?.format(now) ?? null;
   } catch {
     return null;
   }

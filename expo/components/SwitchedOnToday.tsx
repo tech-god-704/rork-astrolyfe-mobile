@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Zap, CalendarClock, ChevronRight, MapPin } from 'lucide-react-native';
 import Colors from '@/constants/colors';
+import { useDayKey } from '@/lib/useNow';
 import { Fonts } from '@/constants/theme';
 import GlassCard from '@/components/GlassCard';
 import { useThemedStyles } from '@/providers/ThemeProvider';
@@ -28,7 +29,7 @@ interface Row {
 export default function SwitchedOnToday({ profile }: { profile: HoroscopeProfileInput | null | undefined }) {
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
-  const dayKey = new Date().toDateString();
+  const dayKey = useDayKey();
 
   const { live, next } = useMemo(() => {
     const birth = birthMomentFromProfile(profile);

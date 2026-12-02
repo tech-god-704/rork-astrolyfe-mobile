@@ -150,11 +150,34 @@ export const CITIES: City[] = [
   { name: 'Nadi', country: 'Fiji', lat: -17.78, lon: 177.42, tz: 'Pacific/Fiji' },
 ];
 
-/** Cities whose name or country contains the query (2+ characters), in list order. */
+/** Lower-case with accents removed, so "bogota" finds Bogotá and "sao paulo" São Paulo. */
+export function foldText(text: string): string {
+  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[.']/g, '').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Cities matching the query (2+ characters), best first: names that start with it,
+ * then names containing it, then countries starting with it. Typing "to" should offer
+ * Tokyo and Toronto before Houston.
+ */
 export function searchCities(query: string, limit = 6): City[] {
-  const q = query.trim().toLowerCase();
+  const q = foldText(query).replace(/\s*,\s*/g, ' ');
   if (q.length < 2) return [];
-  return CITIES.filter((c) => c.name.toLowerCase().includes(q) || c.country.toLowerCase().includes(q)).slice(0, limit);
+  const rank = (c: City): number => {
+    const name = foldText(c.name).replace(/\s*,\s*/g, ' ');
+    if (name.startsWith(q)) return 0;
+    if (name.split(/[ ,-]/).some((word) => word.startsWith(q))) return 1;
+    if (name.includes(q)) return 2;
+    const country = foldText(c.country);
+    if (country.startsWith(q)) return 3;
+    if (country.split(' ').some((word) => word.startsWith(q))) return 4;
+    return 9;
+  };
+  return CITIES.map((c, i) => ({ c, r: rank(c), i }))
+    .filter((x) => x.r < 9)
+    .sort((x, y) => x.r - y.r || x.i - y.i)
+    .slice(0, limit)
+    .map((x) => x.c);
 }
 
 /** The listed city closest to a point, optionally only within `maxKm`. */
@@ -194,19 +217,36 @@ const COUNTRY_ALIASES: Record<string, string[]> = {
  * other time zones, and must not borrow a listed city's zone. Null when unsure.
  */
 export function matchCity(text: string | null | undefined): City | null {
-  const t = (text ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const t = foldText(text ?? '').replace(/\s*,\s*/g, ',');
   if (!t) return null;
   const hits = CITIES.filter((c) => {
-    const n = c.name.toLowerCase();
-    if (t === n) return true;
-    if (!t.startsWith(`${n},`)) return false;
-    const allowed = new Set([c.country.toLowerCase(), ...(COUNTRY_ALIASES[c.country] ?? []), ...(REGIONS[c.name] ?? [])]);
-    return t
-      .slice(n.length + 1)
-      .split(',')
-      .map((part) => part.trim())
-      .filter(Boolean)
-      .every((part) => allowed.has(part));
+    // The listed name may itself contain a comma ("Washington, D.C."), so compare
+    // against a comma-free form of it and treat what was a suffix as optional.
+    const n = foldText(c.name).replace(/\s*,\s*/g, ' ');
+    const flat = t.replace(/,/g, ' ');
+    if (flat === n) return true;
+    const allowed = new Set([c.country, ...(COUNTRY_ALIASES[c.country] ?? []), ...(REGIONS[c.name] ?? [])].map(foldText));
+    for (const head of [n]) {
+      if (!t.startsWith(`${head},`) && !t.startsWith(`${head.replace(/ /g, ',')},`) && !flat.startsWith(`${head} `)) continue;
+      const rest = flat.slice(head.length).trim();
+      // Whatever follows the name must be made up only of that city's own region or
+      // country, e.g. "ca usa" or "united states".
+      let left = rest;
+      const names = [...allowed].sort((x, y) => y.length - x.length);
+      let progressed = true;
+      while (left && progressed) {
+        progressed = false;
+        for (const name of names) {
+          if (left === name || left.startsWith(`${name} `)) {
+            left = left.slice(name.length).trim();
+            progressed = true;
+            break;
+          }
+        }
+      }
+      if (!left) return true;
+    }
+    return false;
   });
   return hits.length === 1 ? hits[0] : null;
 }

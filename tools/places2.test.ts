@@ -42,5 +42,26 @@ const sunMap = mapLines(solstice, 'Sun');
 const maxLat = Math.max(...sunMap.asc.flat().map(p => p[1]));
 ok('Sun horizon lines stop at the Arctic circle in June', maxLat < 67, `highest ASC point ${maxLat.toFixed(1)}°`);
 
+// Distance to a slanted (rising/partner) line is the nearest point on it, not the east–west gap.
+{
+  const { lineLonAt, placesForTheme: pft } = await import('../expo/services/places.ts');
+  const { distanceKm: dk } = await import('../expo/lib/geo.ts');
+  let n = 0, off = 0, worst = 0;
+  let sd = 17; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 60; i++) {
+    const b: BirthMoment = { year: 1950 + Math.floor(rr() * 60), month: 1 + Math.floor(rr() * 12), day: 1 + Math.floor(rr() * 28), hour: Math.floor(rr() * 24), minute: 0, utcOffsetMinutes: 0 };
+    const lines = planetLines(b);
+    for (const c of CITIES) for (const h of readCity(b, c)) {
+      if (h.angle !== 'ASC' && h.angle !== 'DSC') continue;
+      const line = lines.find(l => l.planet === h.planet)!;
+      let min = Infinity;
+      for (let lat = c.lat - 8; lat <= c.lat + 8; lat += 0.05) { const lo = lineLonAt(line, h.angle, lat); if (lo !== null) min = Math.min(min, dk(c, { lat, lon: lo })); }
+      n++; const err = Math.abs(h.distanceKm - min); worst = Math.max(worst, err);
+      if (err > 25 + 0.12 * min) off++;
+    }
+  }
+  ok('slanted-line distances match the true nearest distance', off === 0, `${n} hits, ${off} off, worst error ${worst.toFixed(0)} km`);
+}
+
 console.log(fail ? `\n${fail} FAILURE(S)` : '\nALL PASS');
 process.exit(fail ? 1 : 0);

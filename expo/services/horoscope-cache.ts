@@ -87,7 +87,7 @@ export async function writeCache(key: string, value: unknown): Promise<void> {
 export async function clearForecastCache(): Promise<void> {
   try {
     const keys = await AsyncStorage.getAllKeys();
-    const mine = keys.filter((k) => k.startsWith(`${PREFIX}:${ENGINE_VERSION}:`));
+    const mine = keys.filter((k) => k.startsWith(`${PREFIX}:`));
     if (mine.length > 0) await AsyncStorage.multiRemove(mine);
   } catch {
     // Non-fatal: the cache is an optimisation.

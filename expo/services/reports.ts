@@ -34,7 +34,7 @@ export const REPORT_META: Record<ReportType, { title: string; description: strin
   // the text renderer stripped it to nothing — so it showed as a blank, untitled card.
   soulmate_portrait: {
     title: 'Your Soulmate Portrait',
-    description: 'The face the stars drew for you, based on everything you told us.',
+    description: 'A portrait of your person, drawn from everything you told us.',
     icon: 'image',
   },
   // Descriptions match what the reports actually contain: every one after the
@@ -85,14 +85,11 @@ export async function fetchUserReports(userEmail: string): Promise<UserReport[]>
       .order('created_at', { ascending: false })
       .abortSignal(controller.signal);
 
-    if (error) {
-      console.log('[Reports] user_reports fetch error:', error.message);
-      return [];
-    }
+    // Throw rather than return []: an empty list is indistinguishable from "no reports
+    // yet", so a dropped connection replaced reports already on screen with "being
+    // prepared". Throwing lets React Query keep the last good list and retry.
+    if (error) throw new Error(error.message);
     return (data ?? []) as UserReport[];
-  } catch (e) {
-    console.log('[Reports] user_reports fetch exception:', e);
-    return [];
   } finally {
     clearTimeout(timer);
   }

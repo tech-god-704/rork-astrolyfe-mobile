@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useRef, useMemo, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, RefreshControl, Pressable, Animated, Platform } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, RefreshControl, Pressable, Animated, Platform, ActivityIndicator } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -14,6 +14,7 @@ import GlassCard from '@/components/GlassCard';
 import { type HoroscopePeriod } from '@/services/horoscope';
 import { getPersonalHoroscope, type PersonalHoroscopeReading } from '@/services/personal-horoscope';
 import AppBackground from '@/components/AppBackground';
+import BackButton from '@/components/BackButton';
 import SwitchedOnToday from '@/components/SwitchedOnToday';
 import { useThemedStyles } from '@/providers/ThemeProvider';
 
@@ -134,13 +135,14 @@ export default function HoroscopeScreen() {
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.purple} />}
         >
+          <BackButton fallback="/(app)/insights" label="Insights" />
           {/* Header. The sign shows only on the general reading, which is the one it drives. */}
           <View style={styles.header}>
             <View>
               <Text style={styles.eyebrow}>
                 {isPersonal ? 'YOUR PERSONAL FORECAST' : `GENERAL FORECAST${zodiac ? ' · ' + zodiac.name.toUpperCase() : ''}`}
               </Text>
-              <Text style={styles.title}>The sky ahead</Text>
+              <Text style={styles.title}>Your forecast</Text>
               {zodiac && reading && !isPersonal && (
                 <View style={styles.signRow}>
                   <Text style={styles.signSymbol}>{zodiac.symbol}</Text>
@@ -199,7 +201,7 @@ export default function HoroscopeScreen() {
                 accessibilityLabel="Add your birth details in your profile"
               >
                 <Text style={styles.missingBtnText}>Add birth details</Text>
-                <ArrowRight size={16} color={Colors.paperInk} />
+                <ArrowRight size={16} color="#FFFFFF" />
               </Pressable>
             </GlassCard>
           )}
@@ -226,7 +228,18 @@ export default function HoroscopeScreen() {
                   <Text style={styles.readingSignName}>{zodiac.name}</Text>
                 </View>
               )}
-              <Text style={styles.fullReadingText}>{displayText}</Text>
+              {forecastQuery.isLoading ? (
+                <View style={styles.stateRow} accessibilityLiveRegion="polite">
+                  <ActivityIndicator color={Colors.purple} />
+                  <Text style={styles.stateText}>Working out your forecast…</Text>
+                </View>
+              ) : forecastQuery.isError && !reading ? (
+                <View style={styles.stateRow} accessibilityLiveRegion="polite">
+                  <Text style={styles.stateText}>We couldn&apos;t work out your forecast just now. Pull down to try again.</Text>
+                </View>
+              ) : (
+                <Text style={styles.fullReadingText}>{displayText}</Text>
+              )}
 
               {/* State plainly what the reading is based on, so a sign-level forecast is
                   never presented as though it came from the user's own chart. */}
@@ -385,7 +398,9 @@ const createStyles = () => StyleSheet.create({
   missingTitle: { color: Colors.textPrimary, fontSize: 20, fontFamily: Fonts.display, fontWeight: '800', marginBottom: 8 },
   missingText: { color: Colors.textSecondary, fontSize: 14, lineHeight: 21, marginBottom: 14 },
   missingBtn: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, backgroundColor: Colors.purple, paddingHorizontal: 16, paddingVertical: 11, borderRadius: 999 },
-  missingBtnText: { color: Colors.paperInk, fontSize: 14, fontWeight: '800' },
+  missingBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  stateRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
+  stateText: { flex: 1, color: Colors.paperInk, fontSize: 15, lineHeight: 22 },
   fullReadingCard: { marginBottom: 16, padding: 22, backgroundColor: Colors.paper, borderColor: 'rgba(192,154,235,0.30)' },
   fullReadingHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
   fullReadingTitle: { fontSize: 12, fontWeight: '800', color: Colors.paperInk, textTransform: 'uppercase', letterSpacing: 1.1 },

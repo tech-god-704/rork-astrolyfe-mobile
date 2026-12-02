@@ -5,6 +5,7 @@ import Svg, { Circle, Line, Text as SvgText, G, Defs, RadialGradient, Stop } fro
 import { ChevronDown, ChevronUp, Flame, Droplets, Wind, Mountain, Zap, Anchor, Shuffle } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import Colors from '@/constants/colors';
+import BackButton from '@/components/BackButton';
 import { Fonts } from '@/constants/theme';
 import { useAuth } from '@/providers/AuthProvider';
 import { ZODIAC_SIGNS, getZodiacByName } from '@/constants/zodiac';
@@ -169,6 +170,7 @@ export default function ChartScreen() {
       <AppBackground />
       <SafeAreaView style={styles.safeArea} edges={['top']}>
         <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+          <BackButton fallback="/(app)/insights" label="Insights" />
           <Text style={styles.eyebrow}>YOUR BIRTH CHART</Text>
           <Text style={styles.title}>The sky when you were born</Text>
           <View style={styles.subtitleRow}>

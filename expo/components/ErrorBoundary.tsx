@@ -58,8 +58,8 @@ export default class ErrorBoundary extends Component<Props, State> {
           <AppBackground />
           <View style={styles.content}>
             <BrandMark size={86} />
-            <Text style={styles.eyebrow}>A TEMPORARY ECLIPSE</Text>
-            <Text style={styles.title}>Something drifted out of alignment.</Text>
+            <Text style={styles.eyebrow}>SOMETHING WENT WRONG</Text>
+            <Text style={styles.title}>This screen didn&apos;t load.</Text>
             <Text style={styles.message}>
               {this.props.fallbackMessage ?? 'Your profile is safe. Try this screen again to continue where you left off.'}
             </Text>

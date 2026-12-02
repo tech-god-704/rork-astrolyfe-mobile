@@ -47,7 +47,7 @@ function PlanetLayer({ geometry, color, id }: { geometry: MapLines; color: strin
   );
 }
 
-export default function LineMap({ birth, planet, color, hits, hitColor, partner }: Props) {
+function LineMap({ birth, planet, color, hits, hitColor, partner }: Props) {
   const geometry = useMemo(() => mapLines(birth, planet, BOTTOM_LAT, TOP_LAT), [birth, planet]);
   const partnerGeometry = useMemo(
     () => (partner ? mapLines(partner.birth, planet, BOTTOM_LAT, TOP_LAT) : null),
@@ -125,6 +125,10 @@ export default function LineMap({ birth, planet, color, hits, hitColor, partner 
     </View>
   );
 }
+
+// Memoised: its parents re-render on every keystroke in a search box, and redrawing
+// ~130 SVG nodes each time made typing lag.
+export default React.memo(LineMap);
 
 function LegendItem({ label, color, kind }: { label: string; color: string; kind: 'solid' | 'dashed' | 'dotted' }) {
   return (

@@ -50,6 +50,11 @@ Where in the world do you belong?
 
 The moment you were born, every planet sat directly overhead somewhere on Earth. Those spots trace lines around the globe, and where a line crosses a city, that part of your life comes through more strongly. AstroLyfe calculates your lines from your exact birth moment and turns them into a map you can actually use.
 
+TODAY
+• See which parts of your life are active today and how many days are left
+• Your moments: the exact minute each day a planet is back where it was when you were born, with a live countdown
+• Save the cities you care about and watch the countdown to their next active dates
+
 POWER PLACES
 • Your Power City: the one place where your lines cross most strongly
 • Your top cities for love, career, home, luck and drive
@@ -121,6 +126,7 @@ the first thing a reviewer compares against the saturated category.
 | # | Screen | Caption |
 | --- | --- | --- |
 | 1 | Places — first open, with the "How AstroLyfe works" card (Where / Which way / When) | Where you belong, which way to go, and when |
+| 1a | Places — the Today card with a moment countdown, Power City below | What's active for you today |
 | 1b | Places — Power City card with the map below (alternative first shot) | The cities your chart lights up |
 | 2 | Places — "From home" compass rose and the first direction card | Which way to go from home |
 | 3 | Places — map with the Love chip selected | Your lines, around the world |
@@ -155,7 +161,7 @@ What is accurate, and is the case to make:
 Paste into **App Review Information → Notes**:
 
 ```
-AstroLyfe is a relocation and relationship-mapping app. Its core features — Power Places, the world line map, Couple Map, and "the rising sign you'd have if you lived here" — calculate where on Earth each planet sat at the user's exact birth moment (astrocartography) and match those lines to real cities. A timing engine then scans the real sky a year ahead to date when each place is most active (including, for couples, the days both people's lines are active together). A "From home" compass (local space) shows the direction each planet lay in from where the user lives now, with the real cities along each line, their distance and local time. All of it is computed on the device from planetary positions, not from per-sign text. There is no daily horoscope feed and no zodiac-sign picker: the sun sign is worked out from the birth date.
+AstroLyfe is a relocation and relationship-mapping app. Its core features — Power Places, the world line map, Couple Map, and "the rising sign you'd have if you lived here" — calculate where on Earth each planet sat at the user's exact birth moment (astrocartography) and match those lines to real cities. A timing engine then scans the real sky a year ahead to date when each place is most active (including, for couples, the days both people's lines are active together). A Today card and a live compass update through the day: the days left on each active period, where each planet is right now from the user's home, and the minute it returns to its birth direction. A "From home" compass (local space) shows the direction each planet lay in from where the user lives now, with the real cities along each line, their distance and local time. All of it is computed on the device from planetary positions, not from per-sign text. There is no daily horoscope feed and no zodiac-sign picker: the sun sign is worked out from the birth date.
 
 Demo account: the sign-in above has an active subscription and full birth details, so every feature is unlocked. Suggested path: Places tab (Power City, map, "Check a city", then the "From home" switch) → Couple tab (enter any birth date, time and city to see a shared map) → Soulmate → Insights (city reports).
 

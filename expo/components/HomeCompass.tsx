@@ -1,24 +1,22 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, TextInput, Platform } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import Svg, { Circle, Line, G, Text as SvgText } from 'react-native-svg';
 import { Navigation, Search, X, MapPin, Clock3, Pencil } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import Colors from '@/constants/colors';
 import { Fonts } from '@/constants/theme';
 import GlassCard from '@/components/GlassCard';
-import { useAuth } from '@/providers/AuthProvider';
 import { useThemedStyles } from '@/providers/ThemeProvider';
-import { homeCityKey } from '@/constants/storageKeys';
+import { useDayKey, useMinuteClock } from '@/lib/useNow';
+import { skyNow, alignmentMoments, daysUntil, inTime, clockTime } from '@/services/today';
 import { THEME_STYLE, PLANET_THEME, THEME_LABEL_BY_PLANET } from '@/constants/placeThemes';
-import { CITIES, searchCities, type City } from '@/data/cities';
+import { searchCities, type City } from '@/data/cities';
 import { THEMES, formatMiles, type BirthMoment, type PlacePlanet } from '@/services/places';
 import {
   planetDirections,
   citiesOnLine,
   compassPoint,
   compassWords,
-  nearestCity,
   localTimeIn,
   assignRings,
   mainDirection,
@@ -32,9 +30,6 @@ const GLYPH: Record<PlacePlanet, string> = {
   Mars: '♂︎',
   Jupiter: '♃',
 };
-
-/** Birthplace counts as "home" by default only if one of our cities is this close. */
-const DEFAULT_HOME_MAX_KM = 300;
 
 const SIZE = 300;
 const C = SIZE / 2;
@@ -51,51 +46,28 @@ const point = (azimuth: number, r: number) => {
  * "From home": which compass direction each life area lies in from where the person
  * lives, and the real cities that way, with distance and their local time now.
  */
-export default function HomeCompass({ birth, birthLat, birthLon }: { birth: BirthMoment; birthLat?: number | null; birthLon?: number | null }) {
+export default function HomeCompass({
+  birth,
+  home,
+  loaded,
+  onPickHome,
+}: {
+  birth: BirthMoment;
+  home: City | null;
+  loaded: boolean;
+  onPickHome: (city: City) => void;
+}) {
   const styles = useThemedStyles(createStyles);
-  const { user } = useAuth();
-  const email = user?.email ?? '';
-
-  const fallback = useMemo(() => {
-    if (birthLat == null || birthLon == null) return null;
-    const near = nearestCity(birthLat, birthLon);
-    return near && near.distanceKm <= DEFAULT_HOME_MAX_KM ? near.city : null;
-  }, [birthLat, birthLon]);
-
-  const [saved, setSaved] = useState<City | null>(null);
-  const [loaded, setLoaded] = useState(false);
   const [changing, setChanging] = useState(false);
   const [query, setQuery] = useState('');
 
-  useEffect(() => {
-    if (!email) {
-      setLoaded(true);
-      return;
-    }
-    let cancelled = false;
-    AsyncStorage.getItem(homeCityKey(email))
-      .then((name) => {
-        if (!cancelled && name) setSaved(CITIES.find((c) => c.name === name) ?? null);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setLoaded(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [email]);
-
-  const home = saved ?? fallback;
-
   const matches = useMemo(() => searchCities(query), [query]);
 
-  const pickHome = async (city: City) => {
+  const pickHome = (city: City) => {
     Haptics.selectionAsync().catch(() => {});
-    setSaved(city);
+    onPickHome(city);
     setChanging(false);
     setQuery('');
-    if (email) await AsyncStorage.setItem(homeCityKey(email), city.name).catch(() => {});
   };
 
   // Ordered like the life-area chips on the world map.
@@ -105,8 +77,27 @@ export default function HomeCompass({ birth, birthLat, birthLon }: { birth: Birt
     return THEMES.map((t) => all.find((d) => d.planet === t.planet)!);
   }, [birth, home]);
 
-  // Read the clock once per render pass, so every row agrees.
-  const now = new Date();
+  // One clock for the whole view, ticking on the minute: city times, the live sky and
+  // the countdowns all agree and stay current while the screen is open.
+  const now = useMinuteClock();
+  const dayKey = useDayKey();
+
+  // Where each planet is this minute, seen from home.
+  const live = useMemo(() => (home ? skyNow(home, now) : []), [home, now]);
+
+  // Each planet's upcoming moments over two days (the Moon can skip a calendar day).
+  // The one shown is picked against the ticking clock, so a moment that has passed
+  // gives way to the next instead of sitting at "now".
+  const nextMoment = useMemo(() => {
+    const map = new Map<PlacePlanet, Date[]>();
+    if (!home) return map;
+    for (const m of alignmentMoments(birth, home, new Date(), 50)) {
+      map.set(m.planet, [...(map.get(m.planet) ?? []), m.at]);
+    }
+    return map;
+    // dayKey: recomputed each day and on returning to the app, not every minute.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [birth, home, dayKey]);
 
   const showPicker = loaded && (changing || !home);
 
@@ -126,7 +117,7 @@ export default function HomeCompass({ birth, birthLat, birthLon }: { birth: Birt
             </View>
             <Pressable
               onPress={() => setChanging(true)}
-              hitSlop={8}
+              hitSlop={12}
               style={({ pressed }) => [styles.changeBtn, pressed && styles.pressed]}
               accessibilityRole="button"
               accessibilityLabel="Change where you live"
@@ -156,7 +147,7 @@ export default function HomeCompass({ birth, birthLat, birthLon }: { birth: Birt
                 accessibilityLabel="Search the city you live in"
               />
               {query.length > 0 && (
-                <Pressable onPress={() => setQuery('')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Clear search">
+                <Pressable onPress={() => setQuery('')} hitSlop={14} accessibilityRole="button" accessibilityLabel="Clear search">
                   <X size={16} color={Colors.textMuted} />
                 </Pressable>
               )}
@@ -178,7 +169,7 @@ export default function HomeCompass({ birth, birthLat, birthLon }: { birth: Birt
               <Text style={styles.pickerText}>Not on our map yet. Try the nearest big city.</Text>
             )}
             {home && (
-              <Pressable onPress={() => { setChanging(false); setQuery(''); }} style={styles.cancel} accessibilityRole="button">
+              <Pressable onPress={() => { setChanging(false); setQuery(''); }} style={styles.cancel} hitSlop={12} accessibilityRole="button">
                 <Text style={styles.cancelText}>Cancel</Text>
               </Pressable>
             )}
@@ -188,7 +179,7 @@ export default function HomeCompass({ birth, birthLat, birthLon }: { birth: Birt
 
       {home && (
         <>
-          <CompassRose directions={directions} homeName={home.name} />
+          <CompassRose directions={directions} live={live} homeName={home.name} />
           <View style={styles.key}>
             {directions.map((d) => (
               <View key={d.planet} style={styles.keyItem}>
@@ -199,12 +190,13 @@ export default function HomeCompass({ birth, birthLat, birthLon }: { birth: Birt
           </View>
           <Text style={styles.roseNote}>
             Each colour is one part of your life. Its line runs straight through {home.name}, both ways; the bright end
-            points to where its planet was when you were born.
+            points to where its planet was when you were born. The small dots on the rim show where each planet is
+            right now.
           </Text>
 
           <View style={styles.list}>
             {directions.map((d) => (
-              <DirectionCard key={d.planet} home={home} dir={d} now={now} styles={styles} />
+              <DirectionCard key={d.planet} home={home} dir={d} now={now} moment={(nextMoment.get(d.planet) ?? []).find((at) => at.getTime() > now.getTime() - 60000) ?? null} styles={styles} />
             ))}
           </View>
         </>
@@ -213,7 +205,7 @@ export default function HomeCompass({ birth, birthLat, birthLon }: { birth: Birt
   );
 }
 
-function CompassRose({ directions, homeName }: { directions: PlanetDirection[]; homeName: string }) {
+function CompassRose({ directions, live, homeName }: { directions: PlanetDirection[]; live: PlanetDirection[]; homeName: string }) {
   // Planets a few degrees apart would sit on top of each other at the rim. Markers go on
   // one of three rings: the outermost ring with room, judged by actual on-screen
   // distance. With all three crowded (a tight stellium), the ring with the most room
@@ -286,6 +278,10 @@ function CompassRose({ directions, homeName }: { directions: PlanetDirection[]; 
             </G>
           );
         })}
+        {live.map((d) => {
+          const at = point(d.azimuth, R);
+          return <Circle key={`now-${d.planet}`} cx={at.x} cy={at.y} r={4.5} fill={THEME_STYLE[PLANET_THEME[d.planet]].color} stroke={Colors.bg} strokeWidth={1.5} />;
+        })}
         <Circle cx={C} cy={C} r={5} fill={Colors.textPrimary} />
         <Circle cx={C} cy={C} r={9} fill="none" stroke={Colors.dialTick} strokeWidth={1} />
       </Svg>
@@ -293,15 +289,25 @@ function CompassRose({ directions, homeName }: { directions: PlanetDirection[]; 
   );
 }
 
+/** "today" / "tomorrow" / "Thu" for a moment at most two days away. */
+function momentDay(at: Date, now: Date): string {
+  const n = daysUntil(at, now);
+  if (n <= 0) return 'today';
+  if (n === 1) return 'tomorrow';
+  return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][at.getDay()];
+}
+
 function DirectionCard({
   home,
   dir,
   now,
+  moment,
   styles,
 }: {
   home: City;
   dir: PlanetDirection;
   now: Date;
+  moment: Date | null;
   styles: ReturnType<typeof createStyles>;
 }) {
   const theme = PLANET_THEME[dir.planet];
@@ -321,11 +327,20 @@ function DirectionCard({
             {THEME_LABEL_BY_PLANET[dir.planet]}: head {mainDirection(dir.azimuth)} or {mainDirection(dir.azimuth + 180)}
           </Text>
           <Text style={styles.dirMeta}>
-            Your {dir.planet} line from {home.name}. Cities on it, nearest first:
+            Your {THEME_LABEL_BY_PLANET[dir.planet].toLowerCase()} line from {home.name}. Cities on it, nearest first:
           </Text>
         </View>
       </View>
       <Text style={styles.dirBlurb}>{blurb}</Text>
+      {moment && (
+        <View style={styles.momentRow} accessible accessibilityLabel={`Next lines up ${momentDay(moment, now)} at ${clockTime(moment)}`}>
+          <Clock3 size={12} color={color} />
+          <Text style={styles.momentText}>
+            Lines up {momentDay(moment, now)} at {clockTime(moment)}
+            {daysUntil(moment, now) === 0 ? ` · ${inTime(moment, now)}` : ''}
+          </Text>
+        </View>
+      )}
       {cities.length === 0 ? (
         <Text style={styles.dirEmpty}>This line crosses mostly open ocean — no big cities on it from {home.name}.</Text>
       ) : (
@@ -405,6 +420,8 @@ const createStyles = () => StyleSheet.create({
   dirTitle: { color: Colors.textPrimary, fontSize: 18, fontFamily: Fonts.display, fontWeight: '800' },
   dirMeta: { color: Colors.textMuted, fontSize: 11, fontWeight: '700', marginTop: 2 },
   dirBlurb: { color: Colors.textSecondary, fontSize: 14, lineHeight: 20 },
+  momentRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  momentText: { color: Colors.textPrimary, fontSize: 13, fontWeight: '700' },
   dirEmpty: { color: Colors.textMuted, fontSize: 13, lineHeight: 19 },
   cityList: { gap: 2 },
   cityRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.bgCardBorder },

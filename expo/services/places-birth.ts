@@ -18,6 +18,12 @@ import { parseAndValidateBirthDate } from '@/lib/validation';
 export function birthMomentFromProfile(profile: HoroscopeProfileInput | null | undefined): BirthMoment | null {
   const birth = resolveBirth(profile);
   if (!birth?.hasTime || birth.hour === undefined) return null;
+  // A stored date that isn't a real day ("1990-04-31") would silently roll into the
+  // next month, and an out-of-range time would shift every line. Refuse both.
+  if (!parseAndValidateBirthDate(String(profile?.birth_date).slice(0, 10))) return null;
+  const minute = birth.minute ?? 0;
+  if (!Number.isInteger(birth.hour) || birth.hour < 0 || birth.hour > 23) return null;
+  if (!Number.isInteger(minute) || minute < 0 || minute > 59) return null;
 
   const utcOffsetMinutes = birthUtcOffsetMinutes(profile, birth);
   if (utcOffsetMinutes === undefined) return null;

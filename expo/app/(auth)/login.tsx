@@ -24,6 +24,8 @@ export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  // Progress and success messages, kept apart from errors so they don't show in red.
+  const [notice, setNotice] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
 
   const emailRef = useRef<TextInput>(null);
@@ -58,6 +60,9 @@ export default function LoginScreen() {
   };
 
   const loginMutation = useMutation({
+    // The app-wide default retries a failed mutation once; for sign-in that sent every
+    // wrong password to the server twice.
+    retry: false,
     mutationFn: async () => {
       clearErrors();
       if (!validate()) throw new Error('__validation__');
@@ -94,9 +99,14 @@ export default function LoginScreen() {
                 </View>
               </View>
               <Text style={styles.eyebrow}>WELCOME BACK</Text>
-              <Text style={styles.title}>Step back into{'\n'}your universe.</Text>
+              <Text style={styles.title}>Welcome back to{'\n'}your map.</Text>
               <Text style={styles.subtitle}>Your places, your person and your reports are right where you left them.</Text>
 
+              {notice && !formError && (
+                <View style={styles.noticeRow} accessibilityLiveRegion="polite">
+                  <Text style={styles.noticeText}>{notice}</Text>
+                </View>
+              )}
               {formError && (
                 <View style={styles.formErrorRow} accessibilityLiveRegion="polite">
                   <Text style={styles.formErrorText}>{formError}</Text>
@@ -181,10 +191,13 @@ export default function LoginScreen() {
                     return;
                   }
                   setFormError(null);
-                  setFormError('Sending…');
+                  setNotice('Sending…');
                   void requestPasswordReset(e)
-                    .then(() => setFormError(`Password link sent to ${e} — check your inbox (and spam folder).`))
-                    .catch(() => setFormError('Could not send right now. Please try again in a moment.'));
+                    .then(() => setNotice(`Password reset link sent to ${e}. Check your inbox and spam folder.`))
+                    .catch(() => {
+                      setNotice(null);
+                      setFormError('Could not send right now. Please try again in a moment.');
+                    });
                 }}
                 style={styles.signupLink}
                 accessibilityRole="link"
@@ -268,6 +281,8 @@ const createStyles = () => StyleSheet.create({
   eyeBtn: { padding: 4, borderRadius: 12 },
   eyeBtnActive: { backgroundColor: 'rgba(97,56,163,0.20)' },
   fieldError: { fontSize: 12, color: Colors.danger, marginLeft: 4, marginTop: 6 },
+  noticeRow: { backgroundColor: Colors.purpleDim, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 8 },
+  noticeText: { fontSize: 13, color: Colors.textPrimary, fontWeight: '600' },
   formErrorRow: { backgroundColor: Colors.dangerDim, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 8 },
   formErrorText: { fontSize: 13, color: Colors.danger, fontWeight: '600' },
   loginBtn: { borderRadius: 12, overflow: 'hidden', marginBottom: 18 },

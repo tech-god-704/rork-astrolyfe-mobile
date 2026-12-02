@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View, StyleSheet, Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import Colors from '@/constants/colors';
@@ -48,7 +48,11 @@ export default function HomeScreen() {
         // themselves on the screen they're about to land on.
       }
     }
-    router.push('/(app)/profile');
+    if (granted) {
+      router.push('/(app)/profile');
+    } else {
+      Alert.alert('Notifications are off', 'To get a daily reminder, turn on notifications for AstroLyfe in your phone\u2019s Settings.');
+    }
   }, [profile?.email, refreshProfile, router]);
 
   const handleDismissNotifPrompt = useCallback(() => {

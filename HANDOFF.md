@@ -116,6 +116,9 @@ Tabs: **Places → Soulmate → Couple → Insights → You.**
 | **Soulmate** | Portrait, Venus sign, cities to meet. | `app/(app)/soulmate/index.tsx` |
 | **Insights** | Reports (World Map, Love Cities, Career Cities, Home & Peace, Travel Timing) + Birth chart + Daily forecast. | `app/(app)/insights/index.tsx` |
 | **Forecast** | Personal daily reading, opening with a **"Switched on today"** card (which of the user's life areas are active now, and the city where each is loudest). **Off the tab bar**; reachable from Insights and by tapping the daily reminder. | `app/(app)/horoscope/`, `components/SwitchedOnToday.tsx` |
+| **Today card** (top of Places) | What is different today: life areas that are active and how many days are left, what starts next and in how many days, and the next "moment" with a live countdown. Tapping a row shows that area on the map or opens the compass. | `components/TodayCard.tsx`, `services/today.ts` |
+| **Moments** | The minute each day a planet is back in the same compass direction from home as at birth (usually one per planet per day, at a different time each day). Shown on the Today card and on each compass card ("Lines up today at 4:12 PM"). The compass rim also shows where each planet is right now, updating each minute. | `alignmentMoments()` / `skyNow()` in `services/today.ts`, `components/HomeCompass.tsx` |
+| **Saved places** | Star any city (place cards, Check a city); a list on Places shows each with a countdown to when it is next active. On this device only, cleared on account deletion. | `components/SavedPlaces.tsx`, `lib/useLocalPlaces.ts` |
 | **Travel calendar** (Places) | The next five active windows across all five life areas in date order, each with the city where that area is strongest; tapping a row shows that area on the map. The Couple Map also lists up to three **more dates together**. | `components/TravelCalendar.tsx`, `travelCalendar()` / `sharedWindows()` in `services/places-timing.ts` |
 | **When to go** (timing engine) | Scans the real sky a year ahead for supportive aspects (conjunction, trine, sextile) from Jupiter, Venus, the Sun and Mars to the natal planet behind a line, and turns them into dated windows: "Best time to go: Mar 4 – 19 · Jupiter flows with your Venus", or "Switched on now · until …". Shown on the Power City, each life area, "Check a city", Soulmate, and — for couples — **"Best time to go together"**, the days both people's Venus lines are active at once. | `services/places-timing.ts`, `components/TimingNote.tsx` |
 
@@ -184,7 +187,8 @@ planets within that distance of a cusp.
 | `bb4b67b` | Plain-English pass: one-time "How AstroLyfe works" guide on Places (Where / Which way / When); timing reasons like "Jupiter brings luck to your love places"; compass titles "Love: head west or east" with a symbol legend; map legend "Public life / Home life / You & partners"; "Active now" instead of "switched on" |
 | `956a57d` | Light mode fixed on the map, compass, chart wheel and hero cards (new palette keys); sign picker removed (signup + You tab) in favour of a sign worked out from the birth date; signup asks for birth time and a picked city; horoscope-style wording removed; personal Forecast no longer shows the sign badge; dead `services/compatibility.ts` removed; competitor check |
 | `901c2a6` | Review fixes: Forecast asks for a birth date instead of showing an unlabelled Aries reading; sun sign uses noon in the birth zone when there is no time; clearing the birth city no longer reuses the old zone for the sign; sign-up merges into existing quiz answers; last light-mode leftovers (progress bars, legend text) |
-| *this commit* | Travel calendar on Places (next windows across all five life areas, tap to show on the map); "More dates together" on the Couple Map; Power City share text includes the best time to go; welcome-tour copy |
+| `71f36c2` | Travel calendar on Places (next windows across all five life areas, tap to show on the map); "More dates together" on the Couple Map; Power City share text includes the best time to go; welcome-tour copy |
+| *this commit* | **Reliability:** a server that can't be reached no longer shows a paying user the "not active" screen (`profileStatus`, 14-day offline profile cache, failed fetches never wipe the profile on screen); 15 s timeouts on every backend call (60 s for deletion, 45 s for uploads); sign-out races; zero-row saves now report an error; reports keep the last good list on a failed refresh. **Engines:** accent-insensitive ranked city search; windows no longer cut at the scan edge; years shown when not this year; calendar keeps live windows; true distance to slanted lines; profile birth data validated. **Daily features:** Today card, moments, live sky on the compass, saved places. **UX:** back buttons on Forecast/Birth chart, loading and error states, no purchase wording, light-mode contrast, confirm before removing a partner |
 
 Earlier history (auth hardening, PocketBase migration, forecast engine, welcome tour,
 light mode) is in `git log`; other contributors committed as `tech-god-704`,
@@ -296,6 +300,7 @@ bun tools/tz.test.ts         # all 111 city time zones valid and plausible
 bun tools/fmt.test.ts        # report Markdown renderer
 bun tools/cities.test.ts     # birthplace text matching ("Portland, ME" is not Portland, OR)
 bun --preload ./tools/rn-stubs.ts tools/sunsign.test.ts   # sun sign from birth details (incl. solstice cusp)
+bun tools/today.test.ts      # moments, live sky, countdown wording, saved-city status
 bun tools/compass.test.ts    # compass: Sun due south at noon, equinox sunrise due east,
                              # NY→London bearing/distance, cities on a line (brute force)
 bun tools/timing.test.ts     # when-to-go windows: solar return lands on the birthday,
@@ -338,6 +343,15 @@ crash and an invisible forecast) that type checks and unit tests did not.
   A zone guessed from coordinates is never written back. The profile's Birth City
   field is a picker, and saving a new city writes its `birth_lat`, `birth_lon` and
   `timezone` together.
+- **Offline behaviour.** `AuthProvider` exposes `profileStatus`. `'failed'` means the
+  server could not be reached; the guard then says so instead of "not active". The last
+  good profile is cached per account (`profileCacheKey`) for 14 days so the on-device
+  features keep working without signal; any server answer replaces it, and sign-out
+  and deletion clear it. The live Stripe check in `verifyEntitlement` can still
+  downgrade a row to `free` — left as is, but note it trusts `verify-subscription.php`.
+- **Day and minute clocks.** Screens key date-dependent work on `useDayKey()` and
+  countdowns on `useMinuteClock()` (`lib/useNow.ts`), so they refresh at midnight, on
+  the minute, and when the app returns to the foreground.
 - **`is_admin` on the demo account is load-bearing** (section 7).
 - **Changing the store name**: the on-device name `AstroLyfe` is already a valid
   match for any `AstroLyfe: …` store name.

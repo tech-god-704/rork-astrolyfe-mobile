@@ -56,6 +56,14 @@ export default function ProfileScreen() {
     };
   }, []);
 
+  const profileFormKey = profile
+    ? JSON.stringify([
+        profile.email, profile.display_name, profile.birth_date, profile.birth_city,
+        profile.quiz_data?.birth_hour, profile.quiz_data?.birth_minute,
+        profile.notifications_enabled, profile.notification_hour, profile.notification_minute,
+      ])
+    : '';
+
   useEffect(() => {
     if (profile) {
       setDisplayName(profile.display_name ?? '');
@@ -71,7 +79,11 @@ export default function ProfileScreen() {
       setNotifHour(profile.notification_hour);
       setNotifMinute(profile.notification_minute);
     }
-  }, [profile]);
+    // Keyed on the stored values, not the profile object: a fresh object arrives every
+    // time the app returns to the foreground, and resetting on that wiped whatever the
+    // person had typed but not yet saved.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profileFormKey]);
 
   useEffect(() => {
     return () => {
@@ -362,7 +374,7 @@ export default function ProfileScreen() {
     <View style={styles.container}>
       <AppBackground />
       <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled">
+        <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled">
           <Text style={styles.eyebrow}>YOUR ASTROLYFE</Text>
           <Text style={styles.title}>Your profile</Text>
 
@@ -376,7 +388,7 @@ export default function ProfileScreen() {
             <View style={styles.profileSignalRow}>
               <View style={styles.profileSignalLabel}>
                 <Sparkles size={13} color={Colors.lavenderIce} />
-                <Text style={styles.profileSignalText}>PROFILE SIGNAL</Text>
+                <Text style={styles.profileSignalText}>PROFILE COMPLETE</Text>
               </View>
               <Text style={styles.profilePercent}>{completeness.percent}%</Text>
             </View>
@@ -410,7 +422,7 @@ export default function ProfileScreen() {
                 </View>
               </View>
             </Pressable>
-            <Text style={styles.displayNameHeader}>{displayName || 'Stargazer'}</Text>
+            <Text style={styles.displayNameHeader}>{displayName || 'Traveller'}</Text>
             <Text style={styles.email}>{user?.email ?? ''}</Text>
             <View style={styles.badgeRow}>
               {isAdmin && (
@@ -457,7 +469,7 @@ export default function ProfileScreen() {
           {/* Form */}
           <GlassCard style={styles.formCard}>
             <Text style={styles.sectionLabel}>BIRTH PROFILE</Text>
-            <Text style={styles.sectionDescription}>Precise details unlock more accurate houses, timing, and personal guidance.</Text>
+            <Text style={styles.sectionDescription}>Exact details make your map, compass and dates more accurate.</Text>
 
             <Text style={styles.fieldLabel}>Name</Text>
             <View style={[styles.inputWrap, focusedField === 'name' && styles.inputWrapFocused]}>

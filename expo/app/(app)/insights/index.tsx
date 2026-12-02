@@ -47,8 +47,9 @@ export default function InsightsScreen() {
 
   const reports = reportsQuery.data ?? [];
   const reportByType = new Map<ReportType, UserReport>();
+  // Rows arrive newest first; keep the newest of each type.
   for (const r of reports) {
-    reportByType.set(r.report_type, r);
+    if (!reportByType.has(r.report_type)) reportByType.set(r.report_type, r);
   }
   const availableCount = REPORT_ORDER.filter((type) => reportByType.has(type)).length;
   const collectionProgress = Math.round((availableCount / REPORT_ORDER.length) * 100);
@@ -87,14 +88,10 @@ export default function InsightsScreen() {
             <View style={styles.toolkitTop}>
               <View>
                 <Text style={styles.toolkitEyebrow}>YOUR REPORTS</Text>
-                <Text style={styles.toolkitTitle}>{availableCount} of {REPORT_ORDER.length} insights ready</Text>
-              </View>
-              <View style={styles.reportCount}>
-                <BookOpen size={14} color={Colors.lavenderIce} />
-                <Text style={styles.reportCountText}>{reports.length > 0 ? `${reports.length} ready` : 'Generating'}</Text>
+                <Text style={styles.toolkitTitle}>{availableCount} of {REPORT_ORDER.length} reports ready</Text>
               </View>
             </View>
-            <Text style={styles.toolkitText}>Build a deeper picture of your patterns, relationships, and timing.</Text>
+            <Text style={styles.toolkitText}>In-depth reads on your best cities for love, career and home, and when to go.</Text>
             <View style={styles.progressTrack}>
               <LinearGradient
                 colors={[Colors.nebulaMagenta, Colors.electricBlue]}
@@ -103,7 +100,7 @@ export default function InsightsScreen() {
                 style={[styles.progressFill, { width: `${collectionProgress}%` as unknown as number }]}
               />
             </View>
-            <Text style={styles.progressText}>{collectionProgress}% of your available library explored</Text>
+            <Text style={styles.progressText}>{availableCount === REPORT_ORDER.length ? 'All of your reports are ready' : 'The rest are being prepared'}</Text>
           </LinearGradient>
 
           <Text style={styles.sectionLabel}>Core tools</Text>
@@ -130,7 +127,19 @@ export default function InsightsScreen() {
           {reportsQuery.isLoading ? (
             <View style={styles.loaderWrap} accessibilityLiveRegion="polite">
               <ActivityIndicator color={Colors.purple} />
-              <Text style={styles.loaderText}>Loading your insights…</Text>
+              <Text style={styles.loaderText}>Loading your reports…</Text>
+            </View>
+          ) : reportsQuery.isError && reports.length === 0 ? (
+            <View style={styles.loaderWrap} accessibilityLiveRegion="polite">
+              <Text style={styles.loaderText}>We couldn&apos;t load your reports. Check your connection.</Text>
+              <Pressable
+                onPress={() => reportsQuery.refetch()}
+                style={({ pressed }) => [styles.viewBtn, pressed && { opacity: 0.8 }]}
+                accessibilityRole="button"
+                accessibilityLabel="Try loading your reports again"
+              >
+                <Text style={styles.viewBtnText}>Try again</Text>
+              </Pressable>
             </View>
           ) : (
             <View style={styles.productList}>
@@ -161,7 +170,7 @@ export default function InsightsScreen() {
                       </View>
                       <View style={[styles.unlockedBadge, !isReady && styles.pendingBadge]}>
                         <Text style={[styles.unlockedText, !isReady && styles.pendingText]}>
-                          {isReady ? 'Ready' : 'Generating'}
+                          {isReady ? 'Ready' : 'In progress'}
                         </Text>
                       </View>
                     </View>
@@ -179,7 +188,7 @@ export default function InsightsScreen() {
                         accessibilityLabel={`Read ${meta.title}`}
                       >
                         <BookOpen size={14} color={Colors.success} />
-                        <Text style={styles.viewBtnText}>Read Report</Text>
+                        <Text style={styles.viewBtnText}>Read report</Text>
                         <ChevronRight size={14} color={Colors.success} />
                       </Pressable>
                     ) : (
@@ -189,13 +198,13 @@ export default function InsightsScreen() {
                           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
                           Alert.alert(
                             meta.title,
-                            "Your report is being prepared and typically arrives within 24-48 hours of your purchase. It will appear here — and you'll get an email — the moment it's ready.",
+                            "Your report is being prepared. It will appear here, and we'll email you, the moment it's ready.",
                           );
                         }}
                         accessibilityRole="button"
                         accessibilityLabel={`${meta.title} is still being prepared`}
                       >
-                        <Text style={styles.pendingRowText}>Ready within 24-48 hours of purchase</Text>
+                        <Text style={styles.pendingRowText}>Being prepared. We&apos;ll email you when it&apos;s ready.</Text>
                       </Pressable>
                     )}
                   </GlassCard>

@@ -1,12 +1,13 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, TextInput, Share } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Globe, MapPin, Search, X, ChevronRight, Crown, Share2, Navigation } from 'lucide-react-native';
+import { Globe, MapPin, Search, X, ChevronRight, Crown, Share2, Navigation, Star } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import Colors from '@/constants/colors';
+import { useDayKey } from '@/lib/useNow';
 import { Fonts } from '@/constants/theme';
 import { useAuth } from '@/providers/AuthProvider';
 import GlassCard from '@/components/GlassCard';
@@ -15,6 +16,9 @@ import TimingNote from '@/components/TimingNote';
 import HomeCompass from '@/components/HomeCompass';
 import PlacesIntro from '@/components/PlacesIntro';
 import TravelCalendar from '@/components/TravelCalendar';
+import TodayCard from '@/components/TodayCard';
+import SavedPlaces from '@/components/SavedPlaces';
+import { useHomeCity, useSavedPlaces } from '@/lib/useLocalPlaces';
 import { placesIntroSeenKey } from '@/constants/storageKeys';
 import AppBackground from '@/components/AppBackground';
 import { useThemedStyles } from '@/providers/ThemeProvider';
@@ -70,6 +74,8 @@ export default function PowerPlaces() {
     if (email) AsyncStorage.setItem(placesIntroSeenKey(email), '1').catch(() => {});
   };
   const [view, setView] = useState<'world' | 'home'>('world');
+  const { home, loaded: homeLoaded, setHome } = useHomeCity(email, profile?.birth_lat, profile?.birth_lon);
+  const { saved, toggle: toggleSaved, isSaved } = useSavedPlaces(email);
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<City | null>(null);
 
@@ -90,7 +96,7 @@ export default function PowerPlaces() {
 
   // When each line is switched on, from the real sky over the next year. Recomputed per
   // day at most; each planet is a few milliseconds.
-  const dayKey = new Date().toDateString();
+  const dayKey = useDayKey();
   const timingFor = useMemo(() => {
     const cache = new Map<PlacePlanet, PlaceTiming>();
     return (planet: PlacePlanet): PlaceTiming | null => {
@@ -146,10 +152,38 @@ export default function PowerPlaces() {
   // From the travel calendar: switch the map to that life area and bring it into view.
   const scrollRef = useRef<ScrollView>(null);
   const chipsY = useRef(0);
-  const showThemeOnMap = (key: Theme) => {
-    selectTheme(key);
-    scrollRef.current?.scrollTo({ y: Math.max(0, chipsY.current - 12), animated: true });
-  };
+  const showThemeOnMap = useCallback((key: Theme) => {
+    Haptics.selectionAsync().catch(() => {});
+    setTheme(key);
+    setView('world');
+    // The map may only just have been mounted (coming from the compass view); let it
+    // lay out before scrolling to it.
+    setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, chipsY.current - 12), animated: true }), 80);
+  }, []);
+
+  const showCompass = useCallback(() => {
+    Haptics.selectionAsync().catch(() => {});
+    setView('home');
+    setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, segmentY.current - 12), animated: true }), 80);
+  }, []);
+
+  const checkY = useRef(0);
+  const segmentY = useRef(0);
+  const openSavedCity = useCallback((city: City) => {
+    Haptics.selectionAsync().catch(() => {});
+    setView('world');
+    setPicked(city);
+    setQuery('');
+    setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, checkY.current - 12), animated: true }), 80);
+  }, []);
+
+  const starCity = useCallback(
+    (city: City) => {
+      Haptics.selectionAsync().catch(() => {});
+      toggleSaved(city);
+    },
+    [toggleSaved],
+  );
 
   const pickCity = (city: City) => {
     Haptics.selectionAsync().catch(() => {});
@@ -163,6 +197,7 @@ export default function PowerPlaces() {
       <SafeAreaView style={styles.safeArea} edges={['top']}>
         <ScrollView
           ref={scrollRef}
+          automaticallyAdjustKeyboardInsets
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
@@ -178,6 +213,12 @@ export default function PowerPlaces() {
               <Globe size={24} color={Colors.gold} />
             </View>
           </View>
+
+          {/* What changed today comes first for a returning user; a first-time user reads
+              the three-step guide before it. */}
+          {birth && intro === 'hidden' && (
+            <TodayCard birth={birth} home={home} onShowArea={showThemeOnMap} onShowCompass={showCompass} />
+          )}
 
           {intro === 'show' ? (
             <PlacesIntro onDone={dismissIntro} />
@@ -210,12 +251,22 @@ export default function PowerPlaces() {
                 accessibilityLabel="Add your birth details in your profile"
               >
                 <Text style={styles.missingBtnText}>Add birth details</Text>
-                <ChevronRight size={16} color={Colors.paperInk} />
+                <ChevronRight size={16} color="#FFFFFF" />
               </Pressable>
             </GlassCard>
           ) : (
             <>
-              <View style={styles.segment} accessibilityRole="tablist">
+              {intro === 'show' && (
+                <TodayCard birth={birth} home={home} onShowArea={showThemeOnMap} onShowCompass={showCompass} />
+              )}
+
+              <View
+                style={styles.segment}
+                accessibilityRole="tablist"
+                onLayout={(e) => {
+                  segmentY.current = e.nativeEvent.layout.y;
+                }}
+              >
                 {([
                   { key: 'world', label: 'World map', Icon: Globe },
                   { key: 'home', label: 'From home', Icon: Navigation },
@@ -241,9 +292,11 @@ export default function PowerPlaces() {
               </View>
 
               {view === 'home' ? (
-                <HomeCompass birth={birth} birthLat={profile?.birth_lat} birthLon={profile?.birth_lon} />
+                <HomeCompass birth={birth} home={home} loaded={homeLoaded} onPickHome={setHome} />
               ) : (
               <>
+              <SavedPlaces birth={birth} saved={saved} onOpen={openSavedCity} onRemove={starCity} />
+
               {headline && (
                 <LinearGradient
                   colors={['rgba(217,148,242,0.20)', 'rgba(97,56,163,0.28)', Colors.bgCardSolid]}
@@ -351,14 +404,21 @@ export default function PowerPlaces() {
               ) : (
                 <View style={styles.list}>
                   {places.map((hit, i) => (
-                    <PlaceCard key={`${hit.city.name}-${hit.angle}`} hit={hit} rank={i + 1} styles={styles} />
+                    <PlaceCard key={`${hit.city.name}-${hit.angle}`} hit={hit} rank={i + 1} styles={styles} saved={isSaved(hit.city)} onStar={starCity} />
                   ))}
                 </View>
               )}
 
               <TravelCalendar birth={birth} onPick={showThemeOnMap} />
 
-              <Text style={styles.sectionLabel}>Check a city</Text>
+              <Text
+                style={styles.sectionLabel}
+                onLayout={(e) => {
+                  checkY.current = e.nativeEvent.layout.y;
+                }}
+              >
+                Check a city
+              </Text>
               <View style={styles.searchBox}>
                 <Search size={16} color={Colors.textMuted} />
                 <TextInput
@@ -373,7 +433,7 @@ export default function PowerPlaces() {
                   accessibilityLabel="Search a city"
                 />
                 {query.length > 0 && (
-                  <Pressable onPress={() => setQuery('')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Clear search">
+                  <Pressable onPress={() => setQuery('')} hitSlop={14} accessibilityRole="button" accessibilityLabel="Clear search">
                     <X size={16} color={Colors.textMuted} />
                   </Pressable>
                 )}
@@ -406,6 +466,7 @@ export default function PowerPlaces() {
                     <MapPin size={18} color={Colors.gold} />
                     <Text style={styles.cityName}>{picked.name}</Text>
                     <Text style={styles.cityCountry}>{picked.country}</Text>
+                    <StarButton saved={isSaved(picked)} city={picked} onStar={starCity} />
                   </View>
                   {pickedRising && (
                     <Text style={styles.cityRising}>Live here and you&apos;d rise as {pickedRising}.</Text>
@@ -424,7 +485,7 @@ export default function PowerPlaces() {
                           </View>
                           <View style={styles.cityHitCopy}>
                             <Text style={styles.cityHitTitle}>
-                              Your {hit.planet} line · {formatMiles(hit.distanceKm)} away
+                              Your {THEME_LABEL_BY_PLANET[hit.planet].toLowerCase()} line · {formatMiles(hit.distanceKm)} away
                             </Text>
                             <Text style={styles.cityHitText}>{meaningOf(hit.planet, hit.angle)}</Text>
                           </View>
@@ -456,7 +517,40 @@ export default function PowerPlaces() {
   );
 }
 
-function PlaceCard({ hit, rank, styles }: { hit: PlaceHit; rank: number; styles: ReturnType<typeof createStyles> }) {
+/** Save or unsave a city. A 44pt target around a small star. */
+function StarButton({ saved, city, onStar }: { saved: boolean; city: City; onStar: (city: City) => void }) {
+  return (
+    <Pressable
+      onPress={() => onStar(city)}
+      hitSlop={13}
+      style={({ pressed }) => [starStyles.btn, pressed && starStyles.pressed]}
+      accessibilityRole="button"
+      accessibilityState={{ selected: saved }}
+      accessibilityLabel={saved ? `Remove ${city.name} from saved places` : `Save ${city.name}`}
+    >
+      <Star size={18} color={saved ? Colors.accent : Colors.textMuted} fill={saved ? Colors.accent : 'transparent'} />
+    </Pressable>
+  );
+}
+
+const starStyles = StyleSheet.create({
+  btn: { marginLeft: 'auto', padding: 2 },
+  pressed: { opacity: 0.6 },
+});
+
+function PlaceCard({
+  hit,
+  rank,
+  styles,
+  saved,
+  onStar,
+}: {
+  hit: PlaceHit;
+  rank: number;
+  styles: ReturnType<typeof createStyles>;
+  saved: boolean;
+  onStar: (city: City) => void;
+}) {
   const { color } = THEME_STYLE[PLANET_THEME[hit.planet]];
   return (
     <GlassCard style={styles.placeCard}>
@@ -472,9 +566,12 @@ function PlaceCard({ hit, rank, styles }: { hit: PlaceHit; rank: number; styles:
         </View>
       </View>
       <Text style={styles.placeMeaning}>{meaningOf(hit.planet, hit.angle)}</Text>
-      <Text style={styles.placeMeta}>
-        Your {hit.planet} line passes {formatMiles(hit.distanceKm)} away
-      </Text>
+      <View style={styles.placeFoot}>
+        <Text style={styles.placeMeta}>
+          Your {THEME_LABEL_BY_PLANET[hit.planet].toLowerCase()} line passes {formatMiles(hit.distanceKm)} away
+        </Text>
+        <StarButton saved={saved} city={hit.city} onStar={onStar} />
+      </View>
     </GlassCard>
   );
 }
@@ -520,7 +617,7 @@ const createStyles = () => StyleSheet.create({
   missingTitle: { color: Colors.textPrimary, fontSize: 18, fontFamily: Fonts.display, fontWeight: '800' },
   missingText: { color: Colors.textSecondary, fontSize: 14, lineHeight: 21 },
   missingBtn: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, backgroundColor: Colors.purple, paddingHorizontal: 16, paddingVertical: 11, borderRadius: 999, marginTop: 4 },
-  missingBtnText: { color: Colors.paperInk, fontSize: 14, fontWeight: '800' },
+  missingBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
 
   chipScroll: { marginHorizontal: -20, marginBottom: 12 },
   chipRow: { paddingHorizontal: 20, gap: 8 },
@@ -539,6 +636,7 @@ const createStyles = () => StyleSheet.create({
   strengthPill: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
   strengthText: { fontSize: 11, fontWeight: '800' },
   placeMeaning: { color: Colors.textSecondary, fontSize: 14, lineHeight: 21 },
+  placeFoot: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   placeMeta: { color: Colors.textMuted, fontSize: 11, fontWeight: '700' },
 
   emptyCard: { marginBottom: 30 },

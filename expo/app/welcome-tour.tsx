@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, Animated, Image, Pressable, StyleSheet, Text,
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowRight, Camera, Sparkles, Compass, Heart, Sun } from 'lucide-react-native';
+import { ArrowRight, Camera, Sparkles, Globe, Heart, Users } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import * as ImagePicker from 'expo-image-picker';
 import Colors from '@/constants/colors';
@@ -51,10 +51,10 @@ const STEPS: Step[] = [
     icons: [Sparkles],
     eyebrow: 'Your reveal',
     title: 'Your reports arrive here',
-    copy: "If you just purchased, your portrait and five city reports are being prepared and will appear on Insights the moment they're ready — you'll also get an email.",
+    copy: "Your portrait and five city reports are being prepared and will appear on Insights the moment they're ready. We'll email you too.",
   },
   {
-    icons: [Compass, Sun, Heart],
+    icons: [Globe, Heart, Users],
     eyebrow: 'Explore',
     title: 'Places, Soulmate & Couple',
     copy: 'The cities your chart lights up, where you are likely to meet your person, and the places where you two thrive.',

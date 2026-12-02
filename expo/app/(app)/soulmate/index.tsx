@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Heart, MapPin, BookOpen, ChevronRight, Clock3 } from 'lucide-react-native';
 import Colors from '@/constants/colors';
+import { useDayKey } from '@/lib/useNow';
 import { Fonts } from '@/constants/theme';
 import { useAuth } from '@/providers/AuthProvider';
 import GlassCard from '@/components/GlassCard';
@@ -63,7 +64,7 @@ export default function SoulmateScreen() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const birthMoment = useMemo(() => birthMomentFromProfile(profile), [birthInputsKey(profile)]);
   const lovePlaces = useMemo(() => (birthMoment ? placesForTheme(birthMoment, 'love', 3) : []), [birthMoment]);
-  const dayKey = new Date().toDateString();
+  const dayKey = useDayKey();
   const loveTiming = useMemo(
     () => (birthMoment ? placeTiming(birthMoment, 'Venus') : null),
     // dayKey is deliberately a dependency: the window moves with today's date.
@@ -86,7 +87,7 @@ export default function SoulmateScreen() {
             <View style={styles.headerCopy}>
               <Text style={styles.eyebrow}>YOUR PERSON</Text>
               <Text style={styles.title}>Soulmate</Text>
-              <Text style={styles.subtitle}>Who the stars drew for you, and where you&apos;re likely to meet.</Text>
+              <Text style={styles.subtitle}>A portrait of your person, and where you&apos;re likely to meet.</Text>
             </View>
             <View style={styles.headerIcon}>
               <Heart size={24} color={Colors.accent} />
@@ -105,12 +106,17 @@ export default function SoulmateScreen() {
                 resizeMode="cover"
                 accessibilityLabel="Your soulmate portrait"
               />
+            ) : reportsQuery.isError ? (
+              <View style={styles.portraitPlaceholder}>
+                <Text style={styles.placeholderTitle}>Couldn&apos;t load your portrait</Text>
+                <Text style={styles.placeholderText}>Check your connection, then pull down to try again.</Text>
+              </View>
             ) : (
               <View style={styles.portraitPlaceholder}>
                 <Clock3 size={28} color={Colors.purpleLight} />
                 <Text style={styles.placeholderTitle}>Your portrait is being drawn</Text>
                 <Text style={styles.placeholderText}>
-                  It usually arrives within 24 to 48 hours of joining, and we&apos;ll email you the moment it&apos;s ready.
+                  It will appear here, and we&apos;ll email you, the moment it&apos;s ready.
                 </Text>
               </View>
             )}
@@ -160,7 +166,7 @@ export default function SoulmateScreen() {
                   </View>
                   <Text style={styles.bodyText}>{meaningOf(hit.planet, hit.angle)}</Text>
                   <Text style={styles.placeMeta}>
-                    Your Venus line passes {formatMiles(hit.distanceKm)} away
+                    Your love line passes {formatMiles(hit.distanceKm)} away
                   </Text>
                 </GlassCard>
               ))}
