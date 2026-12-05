@@ -52,7 +52,7 @@
         "expo-image-picker",
         {
           "photosPermission": "AstroLyfe uses your photo library so you can set a profile picture.",
-          "cameraPermission": false,
+          "cameraPermission": "AstroLyfe uses the camera only if you choose to take a new profile picture.",
           "microphonePermission": false
         }
       ]
