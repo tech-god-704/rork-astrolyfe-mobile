@@ -6,6 +6,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 // truth for what a session or a user is.
 import type { PbSession as Session, PbUser as User } from '@/lib/supabase';
 import createContextHook from '@nkzw/create-context-hook';
+import { useQueryClient } from '@tanstack/react-query';
+import { subscribeRealtime } from '@/lib/realtime';
 import { supabase, getFileUrl } from '@/lib/supabase';
 import { verifySubscriptionLive, deleteAccountServer } from '@/lib/backend';
 import { normalizeBirthDate } from '@/lib/validation';
@@ -409,6 +411,45 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
     const sub = AppState.addEventListener('change', handleAppState);
     return () => sub.remove();
   }, [user, fetchProfile]);
+
+  // Live updates while the app is open: a purchase, renewal, cancellation or failed
+  // payment (written by the Stripe webhook) and newly delivered reports or portrait
+  // show up within seconds. Closed in the background; the foreground refresh above
+  // still covers anything that changed while the app was closed.
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    const email = user?.email;
+    if (!user?.id || !email) return;
+    let stop: (() => void) | null = null;
+    let profileTimer: ReturnType<typeof setTimeout> | null = null;
+    const start = () => {
+      if (stop) return;
+      stop = subscribeRealtime(['profiles/*', 'user_reports/*'], (e) => {
+        if (e.topic.startsWith('profiles')) {
+          // Webhooks often write several fields in a row: refetch once they settle.
+          if (profileTimer) clearTimeout(profileTimer);
+          profileTimer = setTimeout(() => {
+            void fetchProfile(email).then((p) => {
+              if (isMounted.current && p) setProfile(p);
+            });
+          }, 800);
+        } else if (e.topic.startsWith('user_reports')) {
+          void queryClient.invalidateQueries({ queryKey: ['userReports'] });
+        }
+      });
+    };
+    const end = () => {
+      stop?.();
+      stop = null;
+    };
+    if (AppState.currentState === 'active') start();
+    const sub = AppState.addEventListener('change', (state) => (state === 'active' ? start() : end()));
+    return () => {
+      sub.remove();
+      end();
+      if (profileTimer) clearTimeout(profileTimer);
+    };
+  }, [user?.id, user?.email, fetchProfile, queryClient]);
 
   const signUp = useCallback(async (
     email: string,

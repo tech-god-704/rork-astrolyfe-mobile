@@ -684,3 +684,8 @@ export const supabase = {
 };
 
 export default supabase;
+
+/** Base URL and current auth token, for the realtime connection (lib/realtime.ts). */
+export function pbConnectionInfo(): { url: string; token: string | null } {
+  return { url: PB_URL, token: currentToken };
+}
