@@ -354,16 +354,17 @@ crash and an invisible forecast) that type checks and unit tests did not.
   countdowns on `useMinuteClock()` (`lib/useNow.ts`), so they refresh at midnight, on
   the minute, and when the app returns to the foreground.
 - **`is_admin` on the demo account is load-bearing** (section 7).
-- **Wide and resizable screens (iPad, iPhone Duo).** The app is iPhone-only
-  (`supportsTablet: false`), so iPads run it in an iPhone-sized window, and an iPhone
-  Duo built with the iOS 26 SDK shows it at iPhone size. Built with the iOS 27 SDK it
-  resizes to fill the Duo and can change width while open (folding). So: give every
-  scrolling screen `...contentColumn` (`constants/theme.ts`, max 680 pt, centred), and
-  read sizes with `useWindowDimensions()` inside the component — never
-  `Dimensions.get()` at module level. Checked at 440×956, 466×678 (Duo outer), 669×951
-  (Duo inner) and iPad 1024×1366 / 1366×1024. Turning on native iPad (`supportsTablet:
-  true`) would also need `ios.requireFullScreen: true` (portrait-only) and 13" iPad
-  screenshots in App Store Connect before submitting.
+- **iPad and iPhone Duo.** iPad is on (`supportsTablet: true`, from 2026-12-11): iPhone
+  stays portrait; iPad gets all four orientations and Split View / Slide Over / Stage
+  Manager, so any window width from 320 pt up can happen, and so can a width change
+  while the app is open (also true on an iPhone Duo once built with the iOS 27 SDK).
+  Rules: give every scrolling screen `...contentColumn` (`constants/theme.ts`, max
+  680 pt, centred); read sizes with `useWindowDimensions()` inside components, never
+  `Dimensions.get()` at module level; switch to larger visuals at width >= 600 (the
+  compass and birth chart grow to 440 pt there); let header rows wrap rather than
+  squeeze text. Checked in the web build at 320x1024, 375x667, 440x956, 466x678,
+  507x1024, 669x951, 834x1194, 1180x820, 1032x1376 and 1376x1032. App Store Connect
+  needs 13" iPad screenshots (the owner has uploaded them).
 - **Changing the store name**: the on-device name `AstroLyfe` is already a valid
   match for any `AstroLyfe: …` store name.
 - **Never add a purchase link or price** to the app or the store listing — it forfeits

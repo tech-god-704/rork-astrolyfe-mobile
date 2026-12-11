@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { View, Text, StyleSheet, Pressable, TextInput, Platform } from 'react-native';
+import { View, Text, StyleSheet, Pressable, TextInput, Platform, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Line, G, Text as SvgText } from 'react-native-svg';
 import { Navigation, Search, X, MapPin, Clock3, Pencil } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
@@ -206,6 +206,8 @@ export default function HomeCompass({
 }
 
 function CompassRose({ directions, live, homeName }: { directions: PlanetDirection[]; live: PlanetDirection[]; homeName: string }) {
+  // Phone size on phones; larger on an iPad or an opened iPhone Duo, where 340 pt looks lost.
+  const wide = useWindowDimensions().width >= 600;
   // Planets a few degrees apart would sit on top of each other at the rim. Markers go on
   // one of three rings: the outermost ring with room, judged by actual on-screen
   // distance. With all three crowded (a tight stellium), the ring with the most room
@@ -225,7 +227,7 @@ function CompassRose({ directions, live, homeName }: { directions: PlanetDirecti
     .join(', ');
 
   return (
-    <View style={roseStyles.wrap} accessible accessibilityRole="image" accessibilityLabel={`Compass from ${homeName}. ${summary}.`}>
+    <View style={[roseStyles.wrap, wide && roseStyles.wrapWide]} accessible accessibilityRole="image" accessibilityLabel={`Compass from ${homeName}. ${summary}.`}>
       <Svg width="100%" height="100%" viewBox={`0 0 ${SIZE} ${SIZE}`}>
         <Circle cx={C} cy={C} r={R} fill={Colors.mapBg} stroke={Colors.dialRing} strokeWidth={1.2} />
         <Circle cx={C} cy={C} r={R * 0.66} fill="none" stroke={Colors.mapLineStrong} strokeWidth={1} />
@@ -381,6 +383,7 @@ function DirectionCard({
 
 const roseStyles = StyleSheet.create({
   wrap: { width: '100%', maxWidth: 340, aspectRatio: 1, alignSelf: 'center', marginTop: 6 },
+  wrapWide: { maxWidth: 440 },
 });
 
 const createStyles = () => StyleSheet.create({

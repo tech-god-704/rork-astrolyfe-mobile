@@ -14,7 +14,7 @@
       "backgroundColor": "#000000"
     },
     "ios": {
-      "supportsTablet": false,
+      "supportsTablet": true,
       "bundleIdentifier": "app.rork.v5cjeo8w8teyc01wvntgb",
       "buildNumber": "1",
       "infoPlist": {

@@ -25,7 +25,7 @@ How to work:
 | On-device name | AstroLyfe |
 | Bundle ID | app.rork.v5cjeo8w8teyc01wvntgb |
 | Version | 1.2.2 (TestFlight build 18 is being built from this commit) |
-| Platform | iPhone only. Expo SDK 54 / React Native, expo-router |
+| Platform | iPhone and iPad (iPad turned on 2026-12-11). Expo SDK 54 / React Native, expo-router |
 | Category | Lifestyle (primary), Travel (secondary) |
 | Language | English (U.S.) only |
 | Developer | Quntm Technology Group LLC |
@@ -93,7 +93,7 @@ Only ✅ items, and ⚠️ items with their qualification, may appear in images 
 - "Private", "secure", "no data collected", "private by design" (the welcome screen has a "Private by design" badge, but it isn't a verified privacy claim for marketing).
 - "The only app", "first app", "#1", awards, star ratings, user counts, press logos, reviews.
 - Prices, "free", "trial", "subscribe", website URLs, the quiz.
-- iPad, Apple Watch, widgets, Siri, Android: none ship.
+- Apple Watch, widgets, Siri, Android: none ship.
 - Promises of outcomes ("find your soulmate", "guaranteed love", "you will be happier there").
 
 ---
@@ -323,7 +323,7 @@ Optional 16:9 universal art: omit.
 
 ## 11. 📐 Export and device matrix
 
-- **IPAD_DELIVERABLE_STATUS = OMIT — IPHONE ONLY** (`expo/app.json`: `"supportsTablet": false`; no iPad build has been released).
+- **IPAD_DELIVERABLE_STATUS = REQUIRED — REAL IPAD UI, ALREADY SUPPLIED** — iPad support was turned on after this brief was first written (`expo/app.json`: `"supportsTablet": true`), and the owner has already made and uploaded the 13-inch iPad screenshots. Do not make iPad images unless asked; never stretch iPhone frames to iPad sizes.
 - **DUO_DELIVERABLE_STATUS = UNVERIFIED** — the brief's 2026-11-15 reference says Apple requires Duo screenshots for submissions from April 2027 (and its table refers to the iOS 27.1 SDK). This submission is December 2026 on Expo SDK 54, and no Duo-specific layouts or captures exist. Recheck Apple's page at export time; if it is not required, write `OMITTED` in the README. Never stretch iPhone frames into Duo sizes.
 - Portrait/landscape: portrait only. Dark mode campaign. English (U.S.) only.
 
@@ -334,7 +334,7 @@ Optional 16:9 universal art: omit.
 6_Header-and-Search-Assets/SearchResults_3840x2560.png
 6_Header-and-Search-Assets/ProductPageHeader_3840x1646.png
 CONTACT_SHEET_PREVIEW.png
-README-WHERE-TO-UPLOAD.txt   (list OMITTED: 4_iPad-13 (iPhone-only app); 5_iPhone-Duo (not required / unverified))
+README-WHERE-TO-UPLOAD.txt   (list OMITTED: 4_iPad-13 (owner already uploaded iPad screenshots); 5_iPhone-Duo (not required / unverified))
 APP_STORE_CREATIVE_PACKAGE.zip
 ```
 

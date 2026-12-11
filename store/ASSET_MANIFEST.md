@@ -32,4 +32,4 @@ Fonts are not included: the app uses Apple's system fonts (Avenir Next, SF Pro),
 
 - **No native iPhone captures.** For pixel-perfect fonts and a real status bar, capture the same six states on an iPhone 16/17 Pro Max from TestFlight build 18 (checklist in the handoff, section 4) and save them as `screenshots-raw/iphone-native/` with the same names.
 - **No soulmate portrait capture.** The demo data has no portrait image, so the Soulmate tab shows "Your portrait is being drawn". It is left out of the campaign on purpose.
-- **No iPad or Duo captures.** The app is iPhone-only.
+- **No iPad or Duo captures.** iPad support was turned on after these were made (2026-12-11, `supportsTablet: true`); the owner has already uploaded iPad screenshots. No Duo-specific layouts exist yet.

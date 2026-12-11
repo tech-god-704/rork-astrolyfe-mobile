@@ -363,11 +363,13 @@ const createStyles = () => StyleSheet.create({
   productList: { gap: 14 },
   productCard: { gap: 14, overflow: 'hidden' },
   productAccent: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, borderRadius: 2 },
-  productHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  // Wraps so that in a narrow window (iPad Slide Over, small phones) the status badge
+  // drops to its own line instead of squeezing the title until a word breaks.
+  productHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
   productIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   productIconUnlocked: { backgroundColor: Colors.successDim },
   productIconLocked: { backgroundColor: Colors.purpleDim },
-  productInfo: { flex: 1 },
+  productInfo: { flexGrow: 1, flexShrink: 1, flexBasis: 120 },
   productName: { fontSize: 18, fontFamily: Fonts.display, fontWeight: '800', color: Colors.textPrimary },
   unlockedBadge: { backgroundColor: Colors.successDim, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
   unlockedText: { fontSize: 11, fontWeight: '700', color: Colors.success, textTransform: 'uppercase', letterSpacing: 0.5 },

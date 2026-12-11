@@ -19,7 +19,7 @@ Do not browse for or reuse copy from the website or quiz funnel (it contains pri
 
 - **Name (to be set):** AstroLyfe: Soulmate & Places
 - **Publisher:** Quntm Technology Group LLC
-- **Platform:** iPhone only. English only. Category: Lifestyle (primary), Travel (secondary).
+- **Platform:** iPhone and iPad. English only. Category: Lifestyle (primary), Travel (secondary).
 - **What it does:** from a person's exact birth date, time and place, it works out where on Earth each planet was overhead at that moment (astrocartography) and turns that into a practical map: which real cities are best for love, career, home, luck and drive; which direction to head from where they live; and the dates each place is most active, alone or with a partner. Everything is calculated on the phone from real planetary positions, not from text written for a star sign.
 - **Who it is for (reasoned, not measured):** mostly women aged about 22–45 who already enjoy astrology and are planning a move, a big trip, a honeymoon or a remote-work base; couples choosing where and when to travel together; singles curious where they might meet someone.
 
@@ -44,7 +44,7 @@ Do not browse for or reuse copy from the website or quiz funnel (it contains pri
 - Not a compatibility-score or "match percentage" app.
 - No tarot, palm reading, psychics, live chat or fortune telling. (An astrologer chat exists in the code but is switched off. Do not mention it.)
 - Not AI. Do not describe anything as AI-generated or AI-powered.
-- No iPad, Apple Watch, widgets or Android.
+- No Apple Watch, widgets or Android.
 
 ## 3. Market evidence
 

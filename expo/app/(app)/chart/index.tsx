@@ -69,9 +69,9 @@ const ASPECT_MEANINGS: Record<string, string> = {
 export default function ChartScreen() {
   const styles = useThemedStyles(createStyles);
   const { width: windowWidth } = useWindowDimensions();
-  // Same size as before on phones (320, or the screen less 40 on narrow ones), and
-  // never wider than the content column on an iPad or an opened iPhone Duo.
-  const chartSize = Math.min(CHART_SIZE, Math.min(windowWidth, CONTENT_MAX_WIDTH) - 40);
+  // Same size as before on phones (320, or the screen less 40 on narrow ones); up to
+  // 440 on an iPad or an opened iPhone Duo, never wider than the content column.
+  const chartSize = Math.min(windowWidth >= 600 ? 440 : CHART_SIZE, Math.min(windowWidth, CONTENT_MAX_WIDTH) - 40);
   const { profile } = useAuth();
   const userSign = profile?.zodiac_sign ? getZodiacByName(profile.zodiac_sign) : null;
   const [expandedPlanet, setExpandedPlanet] = useState<string | null>(null);
