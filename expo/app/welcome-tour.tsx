@@ -7,7 +7,7 @@ import { ArrowRight, Camera, Sparkles, Globe, Heart, Users } from 'lucide-react-
 import * as Haptics from 'expo-haptics';
 import * as ImagePicker from 'expo-image-picker';
 import Colors from '@/constants/colors';
-import { Fonts } from '@/constants/theme';
+import { Fonts, contentColumn } from '@/constants/theme';
 import { useAuth } from '@/providers/AuthProvider';
 import { supabase, uploadFile } from '@/lib/supabase';
 import CosmicBackground from '@/components/CosmicBackground';
@@ -330,7 +330,7 @@ export default function WelcomeTourScreen() {
 }
 
 const createStyles = () => StyleSheet.create({
-  safeArea: { flex: 1, paddingHorizontal: 28, justifyContent: 'space-between' },
+  safeArea: { ...contentColumn, flex: 1, paddingHorizontal: 28, justifyContent: 'space-between' },
   top: {
     flexDirection: 'row',
     alignItems: 'center',

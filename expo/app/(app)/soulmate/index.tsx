@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Heart, MapPin, BookOpen, ChevronRight, Clock3 } from 'lucide-react-native';
 import Colors from '@/constants/colors';
 import { useDayKey } from '@/lib/useNow';
-import { Fonts } from '@/constants/theme';
+import { Fonts, contentColumn } from '@/constants/theme';
 import { useAuth } from '@/providers/AuthProvider';
 import GlassCard from '@/components/GlassCard';
 import LineMap from '@/components/LineMap';
@@ -208,7 +208,7 @@ export default function SoulmateScreen() {
 const createStyles = () => StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   safeArea: { flex: 1 },
-  scrollContent: { paddingHorizontal: 20, paddingBottom: 110 },
+  scrollContent: { ...contentColumn, paddingHorizontal: 20, paddingBottom: 110 },
   pressed: { opacity: 0.78 },
 
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginTop: 8, marginBottom: 20, gap: 12 },

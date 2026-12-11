@@ -8,7 +8,7 @@ import { ChevronRight, Compass, Heart, LogOut, Save, Shield, Calendar, Check, Ma
 import * as Haptics from 'expo-haptics';
 import * as ImagePicker from 'expo-image-picker';
 import Colors from '@/constants/colors';
-import { Fonts } from '@/constants/theme';
+import { Fonts, contentColumn } from '@/constants/theme';
 import { useAuth, hasBillableSubscription } from '@/providers/AuthProvider';
 import { supabase, uploadFile } from '@/lib/supabase';
 import { sunSignFromBirth } from '@/services/places-birth';
@@ -762,7 +762,7 @@ export default function ProfileScreen() {
 const createStyles = () => StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   safeArea: { flex: 1 },
-  scrollContent: { paddingHorizontal: 20, paddingBottom: 100 },
+  scrollContent: { ...contentColumn, paddingHorizontal: 20, paddingBottom: 100 },
   eyebrow: { color: Colors.gold, fontSize: 9, fontWeight: '900', letterSpacing: 1.55, marginTop: 8, marginBottom: 7 },
   title: { fontSize: 36, fontFamily: Fonts.display, fontWeight: '800', color: Colors.textPrimary, marginBottom: 20, letterSpacing: -1 },
 

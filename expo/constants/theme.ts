@@ -21,6 +21,14 @@ export const Fonts = {
   }),
 } as const;
 
+/**
+ * Widest a screen's content column grows. Phones are narrower than this, so they are
+ * unchanged; on an iPad or an opened iPhone Duo the column stays readable and centred
+ * instead of stretching edge to edge.
+ */
+export const CONTENT_MAX_WIDTH = 680;
+export const contentColumn = { width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' } as const;
+
 export const Radius = {
   control: 12,
   card: 16,

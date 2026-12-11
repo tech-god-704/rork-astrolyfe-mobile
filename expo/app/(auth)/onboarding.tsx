@@ -7,7 +7,7 @@ import { ArrowRight, ArrowLeft, Calendar, Clock, MapPin, Star, Check, User, Mail
 import { useMutation } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import Colors from '@/constants/colors';
-import { Fonts } from '@/constants/theme';
+import { Fonts, contentColumn } from '@/constants/theme';
 import { searchCities, matchCity, type City } from '@/data/cities';
 import { useAuth } from '@/providers/AuthProvider';
 import { isValidEmail, getPasswordError, getBirthDateError } from '@/lib/validation';
@@ -342,7 +342,7 @@ const createStyles = () => StyleSheet.create({
   skipBtn: { position: 'absolute', right: 24, top: 18 },
   skipBtnText: { fontSize: 15, color: Colors.textSecondary, fontWeight: '600' },
   stepContent: { flex: 1, paddingHorizontal: 24, paddingTop: 12, paddingBottom: 20 },
-  stepScroll: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 40 },
+  stepScroll: { ...contentColumn, paddingHorizontal: 24, paddingTop: 12, paddingBottom: 40 },
   stepIconWrap: { marginBottom: 16 },
   stepIcon: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: Colors.bgCardBorder },
   stepKicker: { color: Colors.gold, fontSize: 10, fontWeight: '800', letterSpacing: 1.7, marginBottom: 10 },

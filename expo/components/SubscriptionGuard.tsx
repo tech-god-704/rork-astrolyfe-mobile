@@ -6,7 +6,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import AppBackground from '@/components/AppBackground';
 import BrandMark from '@/components/BrandMark';
 import Colors from '@/constants/colors';
-import { Fonts } from '@/constants/theme';
+import { Fonts, contentColumn } from '@/constants/theme';
 import { useThemedStyles } from '@/providers/ThemeProvider';
 import { SUPPORT_URL } from '@/constants/links';
 
@@ -180,7 +180,7 @@ export default function SubscriptionGuard({ children }: { children: React.ReactN
 const createStyles = () => StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   safeArea: { flex: 1 },
-  scroll: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 16, paddingBottom: 30 },
+  scroll: { ...contentColumn, flexGrow: 1, paddingHorizontal: 24, paddingTop: 16, paddingBottom: 30 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.bg, gap: 18 },
   loadingText: { color: Colors.textMuted, fontSize: 13, letterSpacing: 0.5 },
   topline: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },

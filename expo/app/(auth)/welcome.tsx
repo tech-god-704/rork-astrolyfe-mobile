@@ -5,7 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowRight, LockKeyhole, Sparkles } from 'lucide-react-native';
 import Colors from '@/constants/colors';
-import { Fonts } from '@/constants/theme';
+import { Fonts, contentColumn } from '@/constants/theme';
 import CosmicBackground from '@/components/CosmicBackground';
 import { useThemedStyles } from '@/providers/ThemeProvider';
 
@@ -115,6 +115,7 @@ export default function WelcomeScreen() {
 
 const createStyles = () => StyleSheet.create({
   safeArea: {
+    ...contentColumn,
     flex: 1,
     paddingHorizontal: 20,
   },

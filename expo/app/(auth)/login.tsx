@@ -7,7 +7,7 @@ import { ArrowLeft, Mail, Lock, Eye, EyeOff, Sparkles } from 'lucide-react-nativ
 import { useMutation } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import Colors from '@/constants/colors';
-import { Fonts } from '@/constants/theme';
+import { Fonts, contentColumn } from '@/constants/theme';
 import { useAuth } from '@/providers/AuthProvider';
 import { requestPasswordReset } from '@/lib/backend';
 import { isValidEmail } from '@/lib/validation';
@@ -230,7 +230,7 @@ const createStyles = () => StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   safeArea: { flex: 1 },
   flex: { flex: 1 },
-  scrollContent: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 28 },
+  scrollContent: { ...contentColumn, flexGrow: 1, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 28 },
   backBtn: {
     width: 44,
     height: 44,

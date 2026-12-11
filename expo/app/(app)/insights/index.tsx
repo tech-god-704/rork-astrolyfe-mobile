@@ -7,7 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Unlock, BookOpen, Sparkles, ChevronRight, X, Compass, Sun, Clock3 } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import Colors from '@/constants/colors';
-import { Fonts } from '@/constants/theme';
+import { Fonts, contentColumn } from '@/constants/theme';
 import { useAuth } from '@/providers/AuthProvider';
 import { fetchUserReports, REPORT_META, type ReportType, type UserReport } from '@/services/reports';
 import GlassCard from '@/components/GlassCard';
@@ -332,7 +332,7 @@ const createStyles = () => StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   cardPressed: { opacity: 0.78, transform: [{ scale: 0.985 }] },
   safeArea: { flex: 1 },
-  scrollContent: { paddingHorizontal: 20, paddingBottom: 100 },
+  scrollContent: { ...contentColumn, paddingHorizontal: 20, paddingBottom: 100 },
 
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginTop: 8, marginBottom: 24, gap: 12 },
   headerCopy: { flex: 1 },

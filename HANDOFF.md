@@ -354,6 +354,16 @@ crash and an invisible forecast) that type checks and unit tests did not.
   countdowns on `useMinuteClock()` (`lib/useNow.ts`), so they refresh at midnight, on
   the minute, and when the app returns to the foreground.
 - **`is_admin` on the demo account is load-bearing** (section 7).
+- **Wide and resizable screens (iPad, iPhone Duo).** The app is iPhone-only
+  (`supportsTablet: false`), so iPads run it in an iPhone-sized window, and an iPhone
+  Duo built with the iOS 26 SDK shows it at iPhone size. Built with the iOS 27 SDK it
+  resizes to fill the Duo and can change width while open (folding). So: give every
+  scrolling screen `...contentColumn` (`constants/theme.ts`, max 680 pt, centred), and
+  read sizes with `useWindowDimensions()` inside the component — never
+  `Dimensions.get()` at module level. Checked at 440×956, 466×678 (Duo outer), 669×951
+  (Duo inner) and iPad 1024×1366 / 1366×1024. Turning on native iPad (`supportsTablet:
+  true`) would also need `ios.requireFullScreen: true` (portrait-only) and 13" iPad
+  screenshots in App Store Connect before submitting.
 - **Changing the store name**: the on-device name `AstroLyfe` is already a valid
   match for any `AstroLyfe: …` store name.
 - **Never add a purchase link or price** to the app or the store listing — it forfeits

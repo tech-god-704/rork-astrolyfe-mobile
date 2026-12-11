@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Text as SvgText, G, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { ChevronDown, ChevronUp, Flame, Droplets, Wind, Mountain, Zap, Anchor, Shuffle } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import Colors from '@/constants/colors';
 import BackButton from '@/components/BackButton';
-import { Fonts } from '@/constants/theme';
+import { Fonts, contentColumn, CONTENT_MAX_WIDTH } from '@/constants/theme';
 import { useAuth } from '@/providers/AuthProvider';
 import { ZODIAC_SIGNS, getZodiacByName } from '@/constants/zodiac';
 import GlassCard from '@/components/GlassCard';
@@ -16,8 +16,10 @@ import AppBackground from '@/components/AppBackground';
 import { useThemedStyles } from '@/providers/ThemeProvider';
 
 const DEG = Math.PI / 180;
-const SCREEN_WIDTH = Dimensions.get('window').width;
-const CHART_SIZE = Math.min(320, SCREEN_WIDTH - 40);
+// The wheel is drawn in a fixed 320-unit space and scaled to the screen by the SVG
+// viewBox. The on-screen size is read from the live window width (see chartSize below),
+// because the width can change while the app is open (iPad windows, iPhone Duo folding).
+const CHART_SIZE = 320;
 const CENTER = CHART_SIZE / 2;
 const SCALE = CHART_SIZE / 320;
 const OUTER_R = Math.round(148 * SCALE);
@@ -66,6 +68,10 @@ const ASPECT_MEANINGS: Record<string, string> = {
 
 export default function ChartScreen() {
   const styles = useThemedStyles(createStyles);
+  const { width: windowWidth } = useWindowDimensions();
+  // Same size as before on phones (320, or the screen less 40 on narrow ones), and
+  // never wider than the content column on an iPad or an opened iPhone Duo.
+  const chartSize = Math.min(CHART_SIZE, Math.min(windowWidth, CONTENT_MAX_WIDTH) - 40);
   const { profile } = useAuth();
   const userSign = profile?.zodiac_sign ? getZodiacByName(profile.zodiac_sign) : null;
   const [expandedPlanet, setExpandedPlanet] = useState<string | null>(null);
@@ -194,9 +200,9 @@ export default function ChartScreen() {
           )}
 
           {/* SVG Chart */}
-          <View style={styles.chartContainer}>
-            <View style={styles.chartGlow} />
-            <Svg width={CHART_SIZE} height={CHART_SIZE} viewBox={`0 0 ${CHART_SIZE} ${CHART_SIZE}`}>
+          <View style={[styles.chartContainer, { width: chartSize, height: chartSize, borderRadius: chartSize / 2 }]}>
+            <View style={[styles.chartGlow, { width: chartSize + 20, height: chartSize + 20, borderRadius: (chartSize + 20) / 2 }]} />
+            <Svg width={chartSize} height={chartSize} viewBox={`0 0 ${CHART_SIZE} ${CHART_SIZE}`}>
               <Defs>
                 <RadialGradient id="centerGlow" cx="50%" cy="50%" r="50%">
                   <Stop offset="0%" stopColor={Colors.purple} stopOpacity={0.15} />
@@ -572,7 +578,7 @@ function ordinal(n: number): string {
 const createStyles = () => StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg },
   safeArea: { flex: 1 },
-  scrollContent: { paddingHorizontal: 20, paddingBottom: 100 },
+  scrollContent: { ...contentColumn, paddingHorizontal: 20, paddingBottom: 100 },
   eyebrow: { color: Colors.gold, fontSize: 9, fontWeight: '900', letterSpacing: 1.55, marginTop: 8, marginBottom: 7 },
   title: { fontSize: 38, fontFamily: Fonts.display, fontWeight: '800', color: Colors.textPrimary, letterSpacing: -1.1 },
   subtitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6, marginBottom: 20, flexWrap: 'wrap' },
@@ -584,16 +590,14 @@ const createStyles = () => StyleSheet.create({
   ascText: { fontSize: 11, fontWeight: '700', color: Colors.gold, textTransform: 'uppercase', letterSpacing: 0.5 },
 
   chartContainer: {
-    width: CHART_SIZE, height: CHART_SIZE, marginBottom: 16,
+    marginBottom: 16,
     alignSelf: 'center', alignItems: 'center', justifyContent: 'center',
-    borderRadius: CHART_SIZE / 2,
     borderWidth: 1,
     borderColor: 'rgba(192,154,235,0.20)',
     backgroundColor: Colors.mapBg,
   },
   chartGlow: {
-    position: 'absolute', width: CHART_SIZE + 20, height: CHART_SIZE + 20,
-    borderRadius: (CHART_SIZE + 20) / 2, backgroundColor: 'rgba(97,56,163,0.12)',
+    position: 'absolute', backgroundColor: 'rgba(97,56,163,0.12)',
   },
 
   aspectToggle: { alignSelf: 'center', marginBottom: 24, paddingVertical: 9, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: Colors.bgCardBorder, backgroundColor: 'rgba(218,200,242,0.035)' },
