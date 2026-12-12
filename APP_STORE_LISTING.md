@@ -158,16 +158,37 @@ What is accurate, and is the case to make:
 
 ## App Review notes
 
-Paste into **App Review Information → Notes**:
+Paste into **App Review Information → Notes** (2,617/4,000 characters). Keep the demo
+password in the Sign-In fields only, never in Notes or in this repo.
 
 ```
-AstroLyfe is a relocation and relationship-mapping app. Its core features — Power Places, the world line map, Couple Map, and "the rising sign you'd have if you lived here" — calculate where on Earth each planet sat at the user's exact birth moment (astrocartography) and match those lines to real cities. A timing engine then scans the real sky a year ahead to date when each place is most active (including, for couples, the days both people's lines are active together). A Today card and a live compass update through the day: the days left on each active period, where each planet is right now from the user's home, and the minute it returns to its birth direction. A "From home" compass (local space) shows the direction each planet lay in from where the user lives now, with the real cities along each line, their distance and local time. All of it is computed on the device from planetary positions, not from per-sign text. There is no daily horoscope feed and no zodiac-sign picker: the sun sign is worked out from the birth date.
+AstroLyfe is a relocation and travel-timing map. From a person's exact birth date, time and place, it calculates where on Earth each planet was overhead at that moment (astrocartography), matches those lines to real cities, and shows where to go, which direction to head from home, and when.
 
-Demo account: the sign-in above has an active subscription and full birth details, so every feature is unlocked. Suggested path: Places tab (Power City, map, "Check a city", then the "From home" switch) → Couple tab (enter any birth date, time and city to see a shared map) → Soulmate → Insights (city reports).
+WHAT CHANGED SINCE THE 4.3(b) REJECTION OF BUILD 14
+We took the feedback seriously and rebuilt the app around places and dates instead of horoscopes:
+• The app now opens on Places, a map of the user's cities, not a daily horoscope.
+• Removed the daily horoscope tab, the zodiac-sign picker and the sun-sign compatibility score.
+• Renamed the listing from "Horoscope & Zodiac" to "Soulmate & Places" and rewrote the description, keywords and screenshots.
+• New: a From home compass showing which direction each part of life lies from where the user lives, with the real cities on each line, their distance and local time.
+• New: dated travel windows from a year-ahead scan of real planetary movement, a travel calendar, and a Today card with live countdowns.
+• New: Couple Map, including the best dates for two people to travel together.
+• New: full iPad support, in all orientations and multitasking.
+A personal daily reading still exists as a secondary screen inside Insights. It is calculated from the user's own chart and is not part of the main navigation.
 
-The app is a free companion to our web service. Subscriptions are purchased only on our website; the app contains no purchasing and no links or calls to action to buy (Guideline 3.1.3(f)).
+HOW TO REVIEW (about 5 minutes)
+Sign in with the demo account above. It has an active subscription and full birth details, so every feature is unlocked.
+1. Places: the Today card, Power City and world line map. Tap the life-area chips (Love, Career, Home, Luck, Drive), scroll to "Your travel calendar" and tap a row, and search any city under "Check a city".
+2. Places > "From home": the compass and the cities in each direction.
+3. Couple: enter any partner (for example 1992-03-03, 09:15, London) and tap "Map us" to see the love city you share and the best time to go together.
+4. Soulmate, then Insights for the personal city reports.
+5. You > Delete Account. Please test this last: it permanently deletes the demo account and its data.
 
-To delete an account: You tab → Delete Account.
+OTHER NOTES
+• Purchases (Guideline 3.1.3(f)): AstroLyfe is a free companion app to our paid web service. Subscriptions are sold only on our website. The app contains no in-app purchases and no links or prompts to buy.
+• The maps, compass, dates and Today card are calculated on the device from real planetary positions, not from text written for each zodiac sign.
+• A partner added to the Couple Map is stored only on the device and is never sent to our servers.
+
+Thank you for taking another look.
 ```
 
 ## Age rating
